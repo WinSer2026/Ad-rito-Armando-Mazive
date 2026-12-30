@@ -44,7 +44,9 @@
     activeFolderId: null,
     searchTerm: '',
     view: 'profile',
-    pendingFiles: []
+    pendingFiles: [],
+    folderSort: 'name-asc',
+    fileSort: 'date-desc'
   };
   var dbPromise = null;
   var toastTimer = null;
@@ -95,6 +97,33 @@
     return { label: (extension || 'FILE').slice(0, 5).toUpperCase(), className: 'file-type-default' };
   }
   function accessFor(user) { return ACCESS[user.access] || ACCESS['leitura-escrita']; }
+  function compareNames(a, b) {
+    return String(a || '').localeCompare(String(b || ''), 'pt', { sensitivity: 'base', numeric: true });
+  }
+  function sortItems(items, mode, dateKey) {
+    return items.slice().sort(function (a, b) {
+      var result;
+      if (mode === 'name-asc' || mode === 'name-desc') {
+        result = compareNames(a.name, b.name);
+        if (mode === 'name-desc') result = -result;
+      } else {
+        result = (Number(a[dateKey]) || 0) - (Number(b[dateKey]) || 0);
+        if (mode === 'date-desc') result = -result;
+      }
+      return result;
+    });
+  }
+  function getSortedFolders() { return sortItems(visibleFolders(), state.folderSort, 'createdAt'); }
+  function getSortedFiles(files) { return sortItems(files, state.fileSort, 'created'); }
+  function syncSortControls() {
+    $('folderSortSelect').value = state.folderSort;
+    $('fileSortSelect').value = state.fileSort;
+  }
+  function resetSortState() {
+    state.folderSort = 'name-asc';
+    state.fileSort = 'date-desc';
+    syncSortControls();
+  }
 
   /* ---------- Armazenamento local tolerante a erros ---------- */
   function storageGet(key) { try { return window.localStorage.getItem(key); } catch (error) { return null; } }
@@ -214,6 +243,13 @@
     // A regra é deliberadamente baseada no papel: simples nunca apaga.
     return isTecnico();
   }
+  function canManageFolder(folder) {
+    if (!state.currentUser || !folder || !canAdd()) return false;
+    return visibleFolders().some(function (item) { return item.id === folder.id; });
+  }
+  function canManageFile(file) {
+    return !!(state.currentUser && file && canAdd() && isFileVisible(file));
+  }
   function visibleFolders() {
     if (!state.currentUser) return [];
     if (isTecnico()) return state.folders.slice();
@@ -237,6 +273,7 @@
     state.view = 'profile';
     state.activeFolderId = null;
     state.pendingFiles = [];
+    resetSortState();
     storageRemove(LS_SESSION);
     closeModal();
     closePreview();
@@ -282,6 +319,7 @@
     state.activeFolderId = null;
     state.searchTerm = '';
     $('searchInput').value = '';
+    syncSortControls();
     renderSidebar();
     renderUsers();
     showView('profile');
@@ -349,7 +387,7 @@
   }
   function renderFolders() {
     var grid = $('foldersGrid');
-    var folders = visibleFolders();
+    var folders = getSortedFolders();
     var files = visibleFiles();
     grid.innerHTML = '';
     $('folderCount').textContent = folders.length + (folders.length === 1 ? ' pasta' : ' pastas');
@@ -359,6 +397,9 @@
     }
     folders.forEach(function (folder) {
       var count = files.filter(function (file) { return file.folderId === folder.id; }).length;
+      var canManage = canManageFolder(folder);
+      var item = document.createElement('div');
+      item.className = 'folder-item' + (canManage ? ' has-rename' : '');
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'folder-chip folder-card' + (state.activeFolderId === folder.id ? ' active' : '');
@@ -370,18 +411,33 @@
         renderFolders();
         renderFiles();
       });
-      grid.appendChild(button);
+      item.appendChild(button);
+      if (canManage) {
+        var renameButton = document.createElement('button');
+        renameButton.type = 'button';
+        renameButton.className = 'icon-button folder-rename';
+        renameButton.setAttribute('data-act', 'rename-folder');
+        renameButton.setAttribute('aria-label', 'Renomear pasta ' + folder.name);
+        renameButton.title = 'Renomear pasta';
+        renameButton.innerHTML = icon('edit');
+        renameButton.addEventListener('click', function (event) {
+          event.stopPropagation();
+          openRenameFolderModal(folder);
+        });
+        item.appendChild(renameButton);
+      }
+      grid.appendChild(item);
     });
   }
   function renderFiles() {
     var grid = $('filesGrid');
     var empty = $('emptyState');
     var term = state.searchTerm.toLowerCase();
-    var files = visibleFiles().filter(function (file) {
+    var files = getSortedFiles(visibleFiles().filter(function (file) {
       if (state.activeFolderId && file.folderId !== state.activeFolderId) return false;
       if (term && file.name.toLowerCase().indexOf(term) < 0) return false;
       return true;
-    }).sort(function (a, b) { return (b.created || 0) - (a.created || 0); });
+    }));
 
     grid.innerHTML = '';
     $('filesCount').textContent = files.length + (files.length === 1 ? ' ficheiro' : ' ficheiros');
@@ -403,6 +459,7 @@
       if (isTecnico() && folder) meta += ' · ' + folder;
       var actions = '<button type="button" class="btn btn-secondary btn-sm" data-act="preview">' + icon('eye') + ' Ver</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="download">' + icon('download') + ' Descarregar</button>';
+      if (canManageFile(file)) actions += '<button type="button" class="btn btn-secondary btn-sm" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + ' Renomear</button>';
       if (canDelete()) actions += '<button type="button" class="btn btn-danger btn-sm" data-act="delete">' + icon('trash') + ' Apagar</button>';
       card.innerHTML =
         '<div class="file-card-top"><span class="file-type ' + type.className + '">' + escapeHtml(type.label) + '</span>' +
@@ -415,6 +472,7 @@
           var action = element.getAttribute('data-act');
           if (action === 'preview') previewFile(file);
           else if (action === 'download') downloadFile(file);
+          else if (action === 'rename') openRenameFileModal(file);
           else if (action === 'delete') confirmDelete(file);
         });
       });
@@ -522,6 +580,54 @@
     ]);
   }
 
+  /* ---------- Renomear pastas e ficheiros ---------- */
+  function openRenameFolderModal(folder) {
+    if (!canManageFolder(folder)) { toast('Não tem permissão para renomear pastas.', 'error'); return; }
+    openModal('Renomear pasta',
+      '<div class="field"><label for="renameFolderInput">Novo nome da pasta</label><input id="renameFolderInput" type="text" maxlength="60" value="' + escapeHtml(folder.name) + '" required><span class="hint">Os ficheiros e o conteúdo da pasta serão mantidos.</span></div>',
+      [
+        { label: 'Cancelar', cls: 'btn-secondary', fn: closeModal },
+        { label: 'Guardar nome', cls: 'btn-primary', fn: function () {
+            var name = $('renameFolderInput').value.trim();
+            if (!name) { toast('Indique um nome para a pasta.', 'error'); return; }
+            var duplicate = state.folders.find(function (item) {
+              return item.id !== folder.id && item.ownerId === folder.ownerId && String(item.name || '').toLowerCase() === name.toLowerCase();
+            });
+            if (duplicate) { toast('Já existe uma pasta com esse nome neste perfil.', 'error'); return; }
+            folder.name = name;
+            saveFolders(); closeModal(); renderFolders(); renderFiles(); renderStorage();
+            toast('Pasta renomeada para “' + name + '”.', 'success');
+        } }
+      ]);
+    setTimeout(function () {
+      var input = $('renameFolderInput');
+      if (input) { input.focus(); input.select(); }
+    }, 40);
+  }
+  function openRenameFileModal(file) {
+    if (!canManageFile(file)) { toast('Não tem permissão para renomear ficheiros.', 'error'); return; }
+    openModal('Renomear ficheiro',
+      '<div class="field"><label for="renameFileInput">Novo nome do ficheiro</label><input id="renameFileInput" type="text" maxlength="255" value="' + escapeHtml(file.name) + '" required><span class="hint">O conteúdo será mantido. O novo nome será usado na interface e no download.</span></div>',
+      [
+        { label: 'Cancelar', cls: 'btn-secondary', fn: closeModal },
+        { label: 'Guardar nome', cls: 'btn-primary', fn: function () {
+            var name = $('renameFileInput').value.trim();
+            if (!name) { toast('Indique um nome para o ficheiro.', 'error'); return; }
+            var duplicate = state.files.find(function (item) {
+              return item.id !== file.id && item.folderId === file.folderId && String(item.name || '').toLowerCase() === name.toLowerCase();
+            });
+            if (duplicate) { toast('Já existe um ficheiro com esse nome nesta pasta.', 'error'); return; }
+            file.name = name;
+            saveFiles(); closeModal(); renderFiles(); renderStorage();
+            toast('Ficheiro renomeado para “' + name + '”.', 'success');
+        } }
+      ]);
+    setTimeout(function () {
+      var input = $('renameFileInput');
+      if (input) { input.focus(); input.select(); }
+    }, 40);
+  }
+
   /* ---------- Pastas ---------- */
   function openFolderModal() {
     if (!canAdd()) { toast('Não tem permissão para criar pastas.', 'error'); return; }
@@ -547,7 +653,7 @@
     var files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
     if (!canAdd()) { toast('Não tem permissão para adicionar ficheiros.', 'error'); return; }
-    var folders = visibleFolders();
+    var folders = getSortedFolders();
     var folderId = state.activeFolderId;
     if (folderId && !folders.some(function (folder) { return folder.id === folderId; })) folderId = null;
     if (!folderId) {
@@ -773,6 +879,8 @@
     $('fileInput').addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
     $('newUserBtn').addEventListener('click', function () { if (isTecnico()) openUserModal(null); });
     $('searchInput').addEventListener('input', function () { state.searchTerm = this.value; renderFiles(); });
+    $('folderSortSelect').addEventListener('change', function () { state.folderSort = this.value; renderFolders(); });
+    $('fileSortSelect').addEventListener('change', function () { state.fileSort = this.value; renderFiles(); });
     $('modalClose').addEventListener('click', closeModal);
     $('modalOverlay').addEventListener('click', function (event) { if (event.target === this) closeModal(); });
     $('previewClose').addEventListener('click', closePreview);

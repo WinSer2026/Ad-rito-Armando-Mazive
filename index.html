@@ -207,7 +207,18 @@
           <section class="content-section" aria-labelledby="foldersHeading">
             <div class="section-heading">
               <div><h3 id="foldersHeading">Pastas de documentos</h3><p>Organize os seus ficheiros por tema.</p></div>
-              <span class="section-count" id="folderCount">0 pastas</span>
+              <div class="section-tools">
+                <span class="section-count" id="folderCount">0 pastas</span>
+                <label class="sort-control" for="folderSortSelect">
+                  <span>Ordenar</span>
+                  <select id="folderSortSelect" class="sort-select" aria-label="Ordenar pastas">
+                    <option value="name-asc" selected>Alfabética crescente (A–Z)</option>
+                    <option value="name-desc">Alfabética decrescente (Z–A)</option>
+                    <option value="date-asc">Temporal crescente (mais antigos)</option>
+                    <option value="date-desc">Temporal decrescente (mais recentes)</option>
+                  </select>
+                </label>
+              </div>
             </div>
             <div id="foldersGrid" class="folders-grid"></div>
           </section>
@@ -215,7 +226,18 @@
           <section class="content-section files-section" aria-labelledby="filesTitle">
             <div class="section-heading">
               <div><h3 id="filesTitle">Ficheiros</h3><p id="filesCount" class="section-description">0 ficheiros</p></div>
-              <span class="section-hint">Clique num ficheiro para pré-visualizar</span>
+              <div class="section-tools">
+                <span class="section-hint">Clique num ficheiro para pré-visualizar</span>
+                <label class="sort-control" for="fileSortSelect">
+                  <span>Ordenar</span>
+                  <select id="fileSortSelect" class="sort-select" aria-label="Ordenar ficheiros">
+                    <option value="name-asc">Alfabética crescente (A–Z)</option>
+                    <option value="name-desc">Alfabética decrescente (Z–A)</option>
+                    <option value="date-asc">Temporal crescente (mais antigos)</option>
+                    <option value="date-desc" selected>Temporal decrescente (mais recentes)</option>
+                  </select>
+                </label>
+              </div>
             </div>
             <div id="filesGrid" class="files-grid"></div>
             <div id="emptyState" class="empty-state hidden">

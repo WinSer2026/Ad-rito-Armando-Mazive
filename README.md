@@ -7,6 +7,8 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 - Login com nome de utilizador e senha.
 - Perfis de **técnico** e **simples**.
 - Pastas de documentos, pesquisa e resumo de armazenamento.
+- Ordenação de pastas e ficheiros por nome (A–Z/Z–A) ou data de criação (mais antigos/mais recentes).
+- Renomeação de pastas e ficheiros, mantendo o conteúdo e as permissões.
 - Carregamento de qualquer tipo de ficheiro, por botão ou arrastar-e-largar.
 - Pré-visualização de PDF, imagem, texto, áudio e vídeo.
 - Download e pré-visualização de ficheiros guardados no navegador.
@@ -20,6 +22,7 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 | Aceder ao próprio perfil | ✅ | ✅ |
 | Ver pastas e ficheiros do próprio perfil | ✅ | ✅ |
 | Criar e carregar ficheiros conforme o nível | ✅ | ✅ |
+| Renomear pastas e ficheiros | ✅ | Conforme o nível de escrita |
 | Gerir utilizadores e níveis de acesso | ✅ | ❌ |
 | Ver a lista de outros utilizadores | ✅ | ❌ |
 | Apagar ficheiros | ✅ | ❌ |
@@ -28,11 +31,11 @@ Os perfis simples apenas acedem ao próprio perfil. Não veem outros utilizadore
 
 ### Níveis de acesso dos perfis simples
 
-| Nível | Ver / descarregar | Adicionar | Apagar |
-| --- | :---: | :---: | :---: |
-| Leitura | ✅ | ❌ | ❌ |
-| Leitura e escrita | ✅ | ✅ | ❌ |
-| Completo | ✅ | ✅ | ❌ |
+| Nível | Ver / descarregar | Adicionar | Renomear | Apagar |
+| --- | :---: | :---: | :---: | :---: |
+| Leitura | ✅ | ❌ | ❌ | ❌ |
+| Leitura e escrita | ✅ | ✅ | ✅ | ❌ |
+| Completo | ✅ | ✅ | ✅ | ❌ |
 
 O técnico tem administração total e pode apagar ficheiros.
 
@@ -62,6 +65,7 @@ O utilizador técnico **Goenha** é criado automaticamente na primeira execuçã
 
 - Os metadados de utilizadores, pastas e ficheiros ficam em `localStorage`.
 - Os ficheiros enviados pelo utilizador ficam em `IndexedDB` no navegador.
+- Ao renomear um PDF inicial, o nome novo é usado na interface e no download; o ficheiro original em `arquivos/` continua disponível para pré-visualização.
 - Os dados são específicos do navegador e do dispositivo. Para partilhar documentos entre vários dispositivos ou utilizar dados sensíveis em produção, é necessário um backend com autenticação e armazenamento centralizado.
 
 ## Desenvolvimento local
