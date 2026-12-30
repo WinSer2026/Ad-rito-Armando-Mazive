@@ -7,8 +7,9 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 - Login com nome de utilizador e senha.
 - Perfis de **técnico** e **simples**.
 - Pastas de documentos, pesquisa e resumo de armazenamento.
-- Ordenação de pastas e ficheiros por nome (A–Z/Z–A) ou data de criação (mais antigos/mais recentes).
-- Renomeação de pastas e ficheiros, mantendo o conteúdo e as permissões.
+- Ordenação compacta de pastas e ficheiros com botões **A–Z/Z–A** e setas temporais.
+- Renomeação de pastas e ficheiros com botões de ícone, mantendo o conteúdo e as permissões.
+- Download de uma pasta completa em ZIP, gerado no navegador com todos os ficheiros visíveis dessa pasta.
 - Carregamento de qualquer tipo de ficheiro, por botão ou arrastar-e-largar.
 - Pré-visualização de PDF, imagem, texto, áudio e vídeo.
 - Download e pré-visualização de ficheiros guardados no navegador.

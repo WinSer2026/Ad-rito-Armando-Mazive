@@ -381,14 +381,19 @@ ul { margin: 0; padding: 0; }
 .section-count { flex: 0 0 auto; padding: 5px 9px; border-radius: 999px; color: var(--muted); background: #eef2f7; font-size: 11px; font-weight: 600; }
 .section-hint { color: var(--muted-light); font-size: 11px; text-align: right; }
 .section-tools { display: flex; align-items: center; justify-content: flex-end; gap: 10px; flex-wrap: wrap; }
-.sort-control { display: inline-flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; font-weight: 650; white-space: nowrap; }
-.sort-select { min-height: 36px; max-width: 230px; padding: 6px 28px 6px 9px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--text); font-size: 12px; cursor: pointer; }
-.sort-select:focus-visible { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
+.sort-control { display: inline-flex; align-items: center; gap: 4px; }
+.sort-button { width: 34px; height: 34px; min-height: 34px; display: inline-flex; align-items: center; justify-content: center; padding: 0 5px; border: 1px solid var(--border); border-radius: 8px; background: var(--surface); color: var(--muted); font-size: 11px; font-weight: 800; line-height: 1; cursor: pointer; transition: background .18s ease, color .18s ease, border-color .18s ease; }
+.sort-button:hover { color: var(--primary-dark); border-color: #bfdbfe; background: var(--primary-soft); }
+.sort-button.active { color: #fff; border-color: var(--primary); background: var(--primary); }
+.sort-button:focus-visible { outline: 3px solid rgba(37, 99, 235, .28); outline-offset: 2px; }
+.sort-symbol { display: inline-block; min-width: 20px; text-align: center; letter-spacing: -.03em; }
 .folders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 13px; }
 .folder-item { position: relative; min-width: 0; }
-.folder-item.has-rename .folder-card { padding-right: 52px; }
-.folder-item.has-rename .folder-arrow { display: none; }
-.folder-rename { position: absolute; top: 12px; right: 12px; z-index: 2; width: 34px; height: 34px; border-radius: 9px; }
+.folder-item.has-actions .folder-card { padding-right: 84px; }
+.folder-item.has-actions .folder-arrow { display: none; }
+.folder-item-actions { position: absolute; top: 12px; right: 12px; z-index: 2; display: flex; align-items: center; gap: 4px; }
+.folder-item-actions .icon-button { width: 32px; height: 32px; border-radius: 8px; }
+.folder-item-actions .icon-button .icon { width: 15px; height: 15px; }
 .folder-card {
   min-width: 0;
   display: block;
@@ -435,6 +440,8 @@ ul { margin: 0; padding: 0; }
 .file-actions { display: flex; gap: 7px; margin-top: auto; flex-wrap: wrap; }
 .file-actions .btn { flex: 1 1 0; min-width: 0; padding-right: 8px; padding-left: 8px; }
 .file-actions .btn .icon { width: 15px; height: 15px; }
+.file-actions .file-rename { flex: 0 0 34px; width: 34px; height: 34px; min-height: 34px; padding: 0; }
+.file-actions .file-rename .icon { width: 15px; height: 15px; }
 .empty-state { padding: 48px 20px; border: 1px dashed var(--border-strong); border-radius: var(--radius); background: rgba(255, 255, 255, .55); text-align: center; }
 .empty-icon { width: 52px; height: 52px; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 14px; border-radius: 15px; color: var(--primary); background: var(--primary-soft); }
 .empty-icon .icon { width: 25px; height: 25px; }

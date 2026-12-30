@@ -209,15 +209,14 @@
               <div><h3 id="foldersHeading">Pastas de documentos</h3><p>Organize os seus ficheiros por tema.</p></div>
               <div class="section-tools">
                 <span class="section-count" id="folderCount">0 pastas</span>
-                <label class="sort-control" for="folderSortSelect">
-                  <span>Ordenar</span>
-                  <select id="folderSortSelect" class="sort-select" aria-label="Ordenar pastas">
-                    <option value="name-asc" selected>Alfabética crescente (A–Z)</option>
-                    <option value="name-desc">Alfabética decrescente (Z–A)</option>
-                    <option value="date-asc">Temporal crescente (mais antigos)</option>
-                    <option value="date-desc">Temporal decrescente (mais recentes)</option>
-                  </select>
-                </label>
+                <div class="sort-control" role="group" aria-label="Ordenar pastas">
+                  <button type="button" class="sort-button" id="folderNameSortBtn" aria-label="Ordenar pastas alfabeticamente" title="Ordenar alfabeticamente">
+                    <span class="sort-symbol" aria-hidden="true">A–Z</span>
+                  </button>
+                  <button type="button" class="sort-button" id="folderDateSortBtn" aria-label="Ordenar pastas por data" title="Ordenar por data">
+                    <span class="sort-symbol" aria-hidden="true">↑</span>
+                  </button>
+                </div>
               </div>
             </div>
             <div id="foldersGrid" class="folders-grid"></div>
@@ -228,15 +227,14 @@
               <div><h3 id="filesTitle">Ficheiros</h3><p id="filesCount" class="section-description">0 ficheiros</p></div>
               <div class="section-tools">
                 <span class="section-hint">Clique num ficheiro para pré-visualizar</span>
-                <label class="sort-control" for="fileSortSelect">
-                  <span>Ordenar</span>
-                  <select id="fileSortSelect" class="sort-select" aria-label="Ordenar ficheiros">
-                    <option value="name-asc">Alfabética crescente (A–Z)</option>
-                    <option value="name-desc">Alfabética decrescente (Z–A)</option>
-                    <option value="date-asc">Temporal crescente (mais antigos)</option>
-                    <option value="date-desc" selected>Temporal decrescente (mais recentes)</option>
-                  </select>
-                </label>
+                <div class="sort-control" role="group" aria-label="Ordenar ficheiros">
+                  <button type="button" class="sort-button" id="fileNameSortBtn" aria-label="Ordenar ficheiros alfabeticamente" title="Ordenar alfabeticamente">
+                    <span class="sort-symbol" aria-hidden="true">A–Z</span>
+                  </button>
+                  <button type="button" class="sort-button" id="fileDateSortBtn" aria-label="Ordenar ficheiros por data" title="Ordenar por data">
+                    <span class="sort-symbol" aria-hidden="true">↓</span>
+                  </button>
+                </div>
               </div>
             </div>
             <div id="filesGrid" class="files-grid"></div>

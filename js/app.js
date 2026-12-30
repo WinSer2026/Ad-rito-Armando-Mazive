@@ -54,6 +54,7 @@
   var previewRequest = 0;
   var lastFocusedElement = null;
   var previewLastFocusedElement = null;
+  var folderDownloadPending = {};
 
   /* ---------- Utilitários ---------- */
   function $(id) { return document.getElementById(id); }
@@ -115,13 +116,43 @@
   }
   function getSortedFolders() { return sortItems(visibleFolders(), state.folderSort, 'createdAt'); }
   function getSortedFiles(files) { return sortItems(files, state.fileSort, 'created'); }
+  function updateSortButton(button, mode, criterion) {
+    var isName = criterion === 'name';
+    var prefix = isName ? 'name-' : 'date-';
+    var active = mode.indexOf(prefix) === 0;
+    var descending = mode === prefix + 'desc';
+    var symbol = button.querySelector('.sort-symbol');
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', active ? 'true' : 'false');
+    if (symbol) symbol.textContent = isName ? (descending ? 'Z–A' : 'A–Z') : (descending ? '↓' : '↑');
+    var label = isName ? 'Ordenar alfabeticamente' : 'Ordenar por data';
+    if (active) label += descending ? ' decrescente' : ' crescente';
+    button.setAttribute('aria-label', label);
+    button.title = label;
+  }
   function syncSortControls() {
-    $('folderSortSelect').value = state.folderSort;
-    $('fileSortSelect').value = state.fileSort;
+    updateSortButton($('folderNameSortBtn'), state.folderSort, 'name');
+    updateSortButton($('folderDateSortBtn'), state.folderSort, 'date');
+    updateSortButton($('fileNameSortBtn'), state.fileSort, 'name');
+    updateSortButton($('fileDateSortBtn'), state.fileSort, 'date');
   }
   function resetSortState() {
     state.folderSort = 'name-asc';
     state.fileSort = 'date-desc';
+    syncSortControls();
+  }
+  function toggleSort(criterion, target) {
+    var current = target === 'folder' ? state.folderSort : state.fileSort;
+    var next;
+    if (criterion === 'name') next = current === 'name-asc' ? 'name-desc' : 'name-asc';
+    else next = current === 'date-asc' ? 'date-desc' : 'date-asc';
+    if (target === 'folder') {
+      state.folderSort = next;
+      renderFolders();
+    } else {
+      state.fileSort = next;
+      renderFiles();
+    }
     syncSortControls();
   }
 
@@ -243,9 +274,12 @@
     // A regra é deliberadamente baseada no papel: simples nunca apaga.
     return isTecnico();
   }
+  function isFolderVisible(folder) {
+    return !!folder && visibleFolders().some(function (item) { return item.id === folder.id; });
+  }
   function canManageFolder(folder) {
     if (!state.currentUser || !folder || !canAdd()) return false;
-    return visibleFolders().some(function (item) { return item.id === folder.id; });
+    return isFolderVisible(folder);
   }
   function canManageFile(file) {
     return !!(state.currentUser && file && canAdd() && isFileVisible(file));
@@ -399,7 +433,7 @@
       var count = files.filter(function (file) { return file.folderId === folder.id; }).length;
       var canManage = canManageFolder(folder);
       var item = document.createElement('div');
-      item.className = 'folder-item' + (canManage ? ' has-rename' : '');
+      item.className = 'folder-item has-actions';
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'folder-chip folder-card' + (state.activeFolderId === folder.id ? ' active' : '');
@@ -412,6 +446,20 @@
         renderFiles();
       });
       item.appendChild(button);
+      var actions = document.createElement('div');
+      actions.className = 'folder-item-actions';
+      var downloadButton = document.createElement('button');
+      downloadButton.type = 'button';
+      downloadButton.className = 'icon-button folder-download';
+      downloadButton.setAttribute('data-act', 'download-folder');
+      downloadButton.setAttribute('aria-label', 'Baixar pasta completa ' + folder.name);
+      downloadButton.title = 'Baixar pasta completa';
+      downloadButton.innerHTML = icon('download');
+      downloadButton.addEventListener('click', function (event) {
+        event.stopPropagation();
+        downloadFolder(folder);
+      });
+      actions.appendChild(downloadButton);
       if (canManage) {
         var renameButton = document.createElement('button');
         renameButton.type = 'button';
@@ -424,8 +472,9 @@
           event.stopPropagation();
           openRenameFolderModal(folder);
         });
-        item.appendChild(renameButton);
+        actions.appendChild(renameButton);
       }
+      item.appendChild(actions);
       grid.appendChild(item);
     });
   }
@@ -459,7 +508,7 @@
       if (isTecnico() && folder) meta += ' · ' + folder;
       var actions = '<button type="button" class="btn btn-secondary btn-sm" data-act="preview">' + icon('eye') + ' Ver</button>' +
         '<button type="button" class="btn btn-secondary btn-sm" data-act="download">' + icon('download') + ' Descarregar</button>';
-      if (canManageFile(file)) actions += '<button type="button" class="btn btn-secondary btn-sm" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + ' Renomear</button>';
+      if (canManageFile(file)) actions += '<button type="button" class="icon-button file-rename" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + '</button>';
       if (canDelete()) actions += '<button type="button" class="btn btn-danger btn-sm" data-act="delete">' + icon('trash') + ' Apagar</button>';
       card.innerHTML =
         '<div class="file-card-top"><span class="file-type ' + type.className + '">' + escapeHtml(type.label) + '</span>' +
@@ -782,6 +831,189 @@
       } else previewUnavailable();
     }).catch(function () { if (request === previewRequest) previewUnavailable(); });
   }
+  /* ---------- Download de pastas completas em ZIP ---------- */
+  var crcTable = null;
+  function crc32(bytes) {
+    if (!crcTable) {
+      crcTable = new Uint32Array(256);
+      for (var n = 0; n < 256; n += 1) {
+        var value = n;
+        for (var bit = 0; bit < 8; bit += 1) value = (value & 1) ? (0xedb88320 ^ (value >>> 1)) : (value >>> 1);
+        crcTable[n] = value >>> 0;
+      }
+    }
+    var crc = 0xffffffff;
+    for (var index = 0; index < bytes.length; index += 1) crc = crcTable[(crc ^ bytes[index]) & 0xff] ^ (crc >>> 8);
+    return (crc ^ 0xffffffff) >>> 0;
+  }
+  function utf8Bytes(value) {
+    var string = String(value);
+    if (window.TextEncoder) return new window.TextEncoder().encode(string);
+    var encoded = encodeURIComponent(string);
+    var bytes = [];
+    for (var index = 0; index < encoded.length; index += 1) {
+      if (encoded.charAt(index) === '%') {
+        bytes.push(parseInt(encoded.substr(index + 1, 2), 16));
+        index += 2;
+      } else bytes.push(encoded.charCodeAt(index));
+    }
+    return new Uint8Array(bytes);
+  }
+  function dosDateTime(timestamp) {
+    var date = new Date(timestamp || Date.now());
+    if (isNaN(date.getTime())) date = new Date();
+    var year = Math.max(1980, date.getFullYear());
+    return {
+      time: (date.getHours() << 11) | (date.getMinutes() << 5) | Math.floor(date.getSeconds() / 2),
+      date: ((year - 1980) << 9) | ((date.getMonth() + 1) << 5) | date.getDate()
+    };
+  }
+  function safeZipPart(value) {
+    var part = String(value || 'ficheiro').replace(/[\/\\]/g, '_').replace(/^\.+/, '');
+    return part || 'ficheiro';
+  }
+  function uniqueZipName(name, used) {
+    var original = name;
+    var candidate = name;
+    var counter = 2;
+    while (used[candidate]) {
+      var slash = original.lastIndexOf('/');
+      var dot = original.lastIndexOf('.');
+      if (dot <= slash) dot = original.length;
+      candidate = original.slice(0, dot) + ' (' + counter + ')' + original.slice(dot);
+      counter += 1;
+    }
+    used[candidate] = true;
+    return candidate;
+  }
+  function makeZip(entries) {
+    var localParts = [];
+    var centralParts = [];
+    var offset = 0;
+    entries.forEach(function (entry) {
+      var nameBytes = utf8Bytes(entry.name);
+      var data = entry.bytes instanceof Uint8Array ? entry.bytes : new Uint8Array(entry.bytes);
+      var crc = crc32(data);
+      var date = dosDateTime(entry.timestamp);
+      var local = new Uint8Array(30 + nameBytes.length);
+      var localView = new DataView(local.buffer);
+      localView.setUint32(0, 0x04034b50, true);
+      localView.setUint16(4, 20, true);
+      localView.setUint16(6, 0x0800, true);
+      localView.setUint16(8, 0, true);
+      localView.setUint16(10, date.time, true);
+      localView.setUint16(12, date.date, true);
+      localView.setUint32(14, crc, true);
+      localView.setUint32(18, data.length, true);
+      localView.setUint32(22, data.length, true);
+      localView.setUint16(26, nameBytes.length, true);
+      localView.setUint16(28, 0, true);
+      local.set(nameBytes, 30);
+      localParts.push(local, data);
+
+      var central = new Uint8Array(46 + nameBytes.length);
+      var centralView = new DataView(central.buffer);
+      centralView.setUint32(0, 0x02014b50, true);
+      centralView.setUint16(4, 20, true);
+      centralView.setUint16(6, 20, true);
+      centralView.setUint16(8, 0x0800, true);
+      centralView.setUint16(10, 0, true);
+      centralView.setUint16(12, date.time, true);
+      centralView.setUint16(14, date.date, true);
+      centralView.setUint32(16, crc, true);
+      centralView.setUint32(20, data.length, true);
+      centralView.setUint32(24, data.length, true);
+      centralView.setUint16(28, nameBytes.length, true);
+      centralView.setUint16(30, 0, true);
+      centralView.setUint16(32, 0, true);
+      centralView.setUint16(34, 0, true);
+      centralView.setUint16(36, 0, true);
+      centralView.setUint32(38, 0, true);
+      centralView.setUint32(42, offset, true);
+      central.set(nameBytes, 46);
+      centralParts.push(central);
+      offset += local.length + data.length;
+    });
+    var centralSize = centralParts.reduce(function (sum, part) { return sum + part.length; }, 0);
+    var centralOffset = offset;
+    var end = new Uint8Array(22);
+    var endView = new DataView(end.buffer);
+    endView.setUint32(0, 0x06054b50, true);
+    endView.setUint16(4, 0, true);
+    endView.setUint16(6, 0, true);
+    endView.setUint16(8, entries.length, true);
+    endView.setUint16(10, entries.length, true);
+    endView.setUint32(12, centralSize, true);
+    endView.setUint32(16, centralOffset, true);
+    endView.setUint16(20, 0, true);
+    var parts = localParts.concat(centralParts, [end]);
+    var zip = new Uint8Array(offset + centralSize + end.length);
+    var cursor = 0;
+    parts.forEach(function (part) { zip.set(part, cursor); cursor += part.length; });
+    return zip;
+  }
+  function blobToArrayBuffer(blob) {
+    if (blob.arrayBuffer) {
+      try { return blob.arrayBuffer(); }
+      catch (error) { return Promise.reject(error); }
+    }
+    return new Promise(function (resolve, reject) {
+      if (!window.FileReader) { reject(new Error('Leitura de ficheiro indisponível')); return; }
+      var reader = new window.FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error); };
+      reader.readAsArrayBuffer(blob);
+    });
+  }
+  function readFileBytes(file) {
+    if (file.source === 'static') {
+      if (!window.fetch) return Promise.reject(new Error('Download indisponível'));
+      var path = file.path || 'arquivos/' + file.name;
+      return window.fetch(path).then(function (response) {
+        if (!response.ok) throw new Error('Ficheiro não encontrado');
+        if (response.arrayBuffer) return response.arrayBuffer();
+        return response.blob().then(blobToArrayBuffer);
+      });
+    }
+    return idbGet(file.id).then(function (record) {
+      if (!record || !record.blob) throw new Error('Ficheiro não encontrado');
+      return blobToArrayBuffer(record.blob);
+    });
+  }
+  function downloadFolder(folder) {
+    if (!isFolderVisible(folder) || folderDownloadPending[folder.id]) return;
+    var files = getSortedFiles(visibleFiles().filter(function (file) { return file.folderId === folder.id; }));
+    if (!files.length) { toast('A pasta está vazia.', 'info'); return; }
+    folderDownloadPending[folder.id] = true;
+    toast('A preparar a pasta em ZIP…', 'info');
+    Promise.all(files.map(function (file) {
+      return readFileBytes(file).then(function (buffer) {
+        return {
+          name: safeZipPart(folder.name) + '/' + safeZipPart(file.name),
+          bytes: new Uint8Array(buffer),
+          timestamp: file.created || Date.now()
+        };
+      });
+    })).then(function (entries) {
+      var used = {};
+      entries.forEach(function (entry) { entry.name = uniqueZipName(entry.name, used); });
+      var zip = makeZip(entries);
+      var url = URL.createObjectURL(new Blob([zip], { type: 'application/zip' }));
+      var link = document.createElement('a');
+      link.href = url;
+      link.download = safeZipPart(folder.name) + '.zip';
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+      toast('Pasta “' + folder.name + '” descarregada em ZIP.', 'success');
+    }).catch(function () {
+      toast('Não foi possível preparar a pasta para download.', 'error');
+    }).then(function () {
+      delete folderDownloadPending[folder.id];
+    });
+  }
+
   function downloadFile(file) {
     if (!isFileVisible(file)) return;
     if (file.source === 'static') {
@@ -879,8 +1111,10 @@
     $('fileInput').addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
     $('newUserBtn').addEventListener('click', function () { if (isTecnico()) openUserModal(null); });
     $('searchInput').addEventListener('input', function () { state.searchTerm = this.value; renderFiles(); });
-    $('folderSortSelect').addEventListener('change', function () { state.folderSort = this.value; renderFolders(); });
-    $('fileSortSelect').addEventListener('change', function () { state.fileSort = this.value; renderFiles(); });
+    $('folderNameSortBtn').addEventListener('click', function () { toggleSort('name', 'folder'); });
+    $('folderDateSortBtn').addEventListener('click', function () { toggleSort('date', 'folder'); });
+    $('fileNameSortBtn').addEventListener('click', function () { toggleSort('name', 'file'); });
+    $('fileDateSortBtn').addEventListener('click', function () { toggleSort('date', 'file'); });
     $('modalClose').addEventListener('click', closeModal);
     $('modalOverlay').addEventListener('click', function (event) { if (event.target === this) closeModal(); });
     $('previewClose').addEventListener('click', closePreview);
