@@ -21,10 +21,11 @@
   var SEED_VERSION = 'armazem.seed.v3';
 
   var ROLES = { tecnico: 'Técnico', simples: 'Simples' };
+  // O nível define se o utilizador pode adicionar; apagar é reservado ao técnico.
   var ACCESS = {
-    leitura: { label: 'Leitura', canAdd: false, canDelete: false },
-    'leitura-escrita': { label: 'Leitura e escrita', canAdd: true, canDelete: false },
-    completo: { label: 'Completo', canAdd: true, canDelete: true }
+    leitura: { label: 'Leitura', canAdd: false },
+    'leitura-escrita': { label: 'Leitura e escrita', canAdd: true },
+    completo: { label: 'Completo', canAdd: true }
   };
 
   /* Documentos iniciais — PDFs anexados pelo utilizador */
@@ -196,6 +197,12 @@
     closeModal();
     $('previewOverlay').classList.add('hidden');
     $('appView').classList.add('hidden');
+    // Não deixar dados de outros perfis ou da administração no DOM da sessão anterior.
+    $('filesGrid').innerHTML = '';
+    $('foldersGrid').innerHTML = '';
+    $('usersTableBody').innerHTML = '';
+    $('profilesList').innerHTML = '';
+    $('usersView').classList.add('hidden');
     $('loginView').classList.remove('hidden');
     $('loginForm').reset();
     $('loginError').classList.add('hidden');
@@ -215,8 +222,8 @@
   }
   function canDelete() {
     if (!state.currentUser) return false;
-    if (state.currentUser.role === 'tecnico') return true;
-    return !!ACCESS[state.currentUser.access].canDelete;
+    // Perfis simples nunca podem apagar, mesmo com o nível "Completo".
+    return state.currentUser.role === 'tecnico';
   }
   function isTecnico() { return state.currentUser && state.currentUser.role === 'tecnico'; }
 
@@ -377,6 +384,8 @@
   function renderUsers() {
     var body = $('usersTableBody');
     body.innerHTML = '';
+    // A lista de outros utilizadores é exclusiva da área de gestão do técnico.
+    if (!isTecnico()) return;
     state.users.forEach(function (u) {
       var tr = document.createElement('tr');
       var accessLabel = u.role === 'tecnico' ? 'Administração total' : ACCESS[u.access].label;
@@ -554,6 +563,7 @@
 
   /* ---------- Utilizadores (técnico) ---------- */
   function openUserModal(user) {
+    if (!isTecnico()) return;
     var isEdit = !!user;
     var u = user || { name: '', username: '', password: '', role: 'simples', access: 'leitura-escrita' };
     openModal(isEdit ? 'Editar utilizador' : 'Novo utilizador', '' +
@@ -569,8 +579,8 @@
       '<div class="field"><label>Nível de acesso</label><select id="user_access">' +
         '<option value="leitura"' + (u.access === 'leitura' ? ' selected' : '') + '>Leitura — só ver e descarregar</option>' +
         '<option value="leitura-escrita"' + (u.access === 'leitura-escrita' ? ' selected' : '') + '>Leitura e escrita — adicionar, sem apagar</option>' +
-        '<option value="completo"' + (u.access === 'completo' ? ' selected' : '') + '>Completo — adicionar e apagar</option>' +
-      '</select><div class="hint">O utilizador simples apenas acede ao seu próprio perfil.</div></div>',
+        '<option value="completo"' + (u.access === 'completo' ? ' selected' : '') + '>Completo — adicionar e gerir documentos</option>' +
+      '</select><div class="hint">O utilizador simples apenas acede ao seu próprio perfil, não vê outros utilizadores e não pode apagar ficheiros.</div></div>',
       [
         { label: 'Cancelar', cls: 'btn-outline', fn: closeModal },
         { label: isEdit ? 'Guardar' : 'Criar utilizador', cls: 'btn-primary', fn: function () {
@@ -604,6 +614,7 @@
   }
 
   function confirmDeleteUser(user) {
+    if (!isTecnico()) return;
     if (user.id === state.currentUser.id) { toast('Não pode remover o próprio utilizador.'); return; }
     openModal('Remover utilizador', '<p>Remover <strong>' + escapeHtml(user.name || user.username) + '</strong>?</p><p class="muted">As pastas e ficheiros deste utilizador também serão removidos.</p>', [
       { label: 'Cancelar', cls: 'btn-outline', fn: closeModal },
@@ -649,7 +660,8 @@
     renderSidebar();
     renderFolders();
     renderFiles();
-    if (isTecnico()) renderUsers();
+    // renderUsers limpa a tabela para perfis simples e só a preenche para técnicos.
+    renderUsers();
     $('profileView').classList.remove('hidden');
     $('usersView').classList.add('hidden');
     $('navProfile').classList.add('active');
@@ -681,7 +693,10 @@
       handleFiles(this.files);
       this.value = '';
     });
-    $('newUserBtn').addEventListener('click', function () { openUserModal(null); });
+    $('newUserBtn').addEventListener('click', function () {
+      if (!isTecnico()) return;
+      openUserModal(null);
+    });
 
     $('searchInput').addEventListener('input', function () {
       state.searchTerm = this.value;

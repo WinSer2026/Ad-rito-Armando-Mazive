@@ -10,11 +10,12 @@ login, perfis de utilizador e pastas de documentos. Publicado na **Vercel**.
   - **Técnico** — administra o repositório: cria novos utilizadores, define o nível
     de acesso de cada um, acede aos perfis de todos e pode apagar ficheiros.
   - **Simples** — só acede ao **seu próprio perfil**, onde encontra as suas pastas
-    de documentos. **Pode adicionar qualquer tipo de ficheiro**, mas **não pode apagar**.
+    de documentos. Não vê a lista de outros utilizadores. **Pode adicionar qualquer
+    tipo de ficheiro**, mas **não pode apagar**.
 - **Perfis** — cada utilizador tem o seu perfil com pastas de documentos.
 - **Pastas** — criar e navegar por pastas; contador de ficheiros por pasta.
 - **Ficheiros** — carregar (botão ou arrastar-e-largar), pré-visualizar (PDF, imagem,
-  texto, áudio, vídeo), descarregar e apagar.
+  texto, áudio, vídeo) e descarregar. A opção de apagar é exclusiva do técnico.
 - **Pesquisa** — procurar ficheiros por nome.
 - **Armazenamento** — os documentos iniciais (PDFs) são servidos de `/arquivos/`;
   os ficheiros enviados ficam guardados no navegador em IndexedDB.
@@ -36,10 +37,11 @@ restantes utilizadores e define o nível de acesso de cada um.
 | --- | :---: | :---: | :---: |
 | Leitura | ✅ | ❌ | ❌ |
 | Leitura e escrita | ✅ | ✅ | ❌ |
-| Completo | ✅ | ✅ | ✅ |
+| Completo | ✅ | ✅ | ✅ apenas para técnicos |
 
 O nível **Leitura e escrita** é o recomendado para utilizadores simples, pois permite
-adicionar ficheiros sem os poder apagar.
+adicionar ficheiros sem os poder apagar. Utilizadores simples nunca veem a lista de
+outros utilizadores nem o botão de apagar, mesmo com o nível **Completo**.
 
 ## Estrutura do projeto
 
