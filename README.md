@@ -1,73 +1,79 @@
 # Armazém de Trabalhos
 
-Repositório pessoal para armazenar e organizar trabalhos e documentos, com área de
-login, perfis de utilizador e pastas de documentos. Publicado na **Vercel**.
+Aplicação web estática para organizar trabalhos, pastas e documentos com login e perfis de acesso. A interface foi organizada para computador, tablet e telemóvel e pode ser publicada diretamente na Vercel.
 
 ## Funcionalidades
 
-- **Login** com nome de utilizador e senha.
-- **Dois tipos de utilizador**
-  - **Técnico** — administra o repositório: cria novos utilizadores, define o nível
-    de acesso de cada um, acede aos perfis de todos e pode apagar ficheiros.
-  - **Simples** — só acede ao **seu próprio perfil**, onde encontra as suas pastas
-    de documentos. Não vê a lista de outros utilizadores. **Pode adicionar qualquer
-    tipo de ficheiro**, mas **não pode apagar**.
-- **Perfis** — cada utilizador tem o seu perfil com pastas de documentos.
-- **Pastas** — criar e navegar por pastas; contador de ficheiros por pasta.
-- **Ficheiros** — carregar (botão ou arrastar-e-largar), pré-visualizar (PDF, imagem,
-  texto, áudio, vídeo) e descarregar. A opção de apagar é exclusiva do técnico.
-- **Pesquisa** — procurar ficheiros por nome.
-- **Armazenamento** — os documentos iniciais (PDFs) são servidos de `/arquivos/`;
-  os ficheiros enviados ficam guardados no navegador em IndexedDB.
+- Login com nome de utilizador e senha.
+- Perfis de **técnico** e **simples**.
+- Pastas de documentos, pesquisa e resumo de armazenamento.
+- Carregamento de qualquer tipo de ficheiro, por botão ou arrastar-e-largar.
+- Pré-visualização de PDF, imagem, texto, áudio e vídeo.
+- Download e pré-visualização de ficheiros guardados no navegador.
+- Gestão de utilizadores e níveis de acesso para o técnico.
+- Interface responsiva, com menu lateral em ecrãs pequenos.
 
-## Conta técnica
+## Perfis e permissões
 
-| Campo | Valor |
-| --- | --- |
-| Utilizador | `Goenha` |
-| Senha | `0123` |
-| Tipo | Técnico (administração total) |
+| Funcionalidade | Técnico | Simples |
+| --- | :---: | :---: |
+| Aceder ao próprio perfil | ✅ | ✅ |
+| Ver pastas e ficheiros do próprio perfil | ✅ | ✅ |
+| Criar e carregar ficheiros conforme o nível | ✅ | ✅ |
+| Gerir utilizadores e níveis de acesso | ✅ | ❌ |
+| Ver a lista de outros utilizadores | ✅ | ❌ |
+| Apagar ficheiros | ✅ | ❌ |
 
-A conta técnica fica criada automaticamente no primeiro arranque. É ela que cria os
-restantes utilizadores e define o nível de acesso de cada um.
+Os perfis simples apenas acedem ao próprio perfil. Não veem outros utilizadores e nunca apresentam a opção de apagar ficheiros, mesmo com o nível **Completo**.
 
-## Níveis de acesso
+### Níveis de acesso dos perfis simples
 
 | Nível | Ver / descarregar | Adicionar | Apagar |
 | --- | :---: | :---: | :---: |
 | Leitura | ✅ | ❌ | ❌ |
 | Leitura e escrita | ✅ | ✅ | ❌ |
-| Completo | ✅ | ✅ | ✅ apenas para técnicos |
+| Completo | ✅ | ✅ | ❌ |
 
-O nível **Leitura e escrita** é o recomendado para utilizadores simples, pois permite
-adicionar ficheiros sem os poder apagar. Utilizadores simples nunca veem a lista de
-outros utilizadores nem o botão de apagar, mesmo com o nível **Completo**.
+O técnico tem administração total e pode apagar ficheiros.
 
-## Estrutura do projeto
+## Estrutura do repositório
 
-```
-├── index.html          # página única (login + aplicação)
-├── css/style.css       # estilos
-├── js/app.js           # lógica (autenticação, perfis, ficheiros)
-├── arquivos/           # documentos iniciais (PDFs)
-├── vercel.json         # configuração de publicação
+```text
+├── index.html              # Interface, navegação e componentes
+├── assets/
+│   └── logo.svg            # Identidade visual e favicon
+├── css/
+│   ├── style.css           # Sistema visual e componentes
+│   └── responsive.css      # Adaptações para tablet e telemóvel
+├── js/
+│   └── app.js              # Autenticação, permissões e documentos
+├── arquivos/               # 11 PDFs iniciais
+├── vercel.json             # Configuração de publicação estática
 └── README.md
 ```
 
-## Publicação na Vercel
+Os PDFs originais foram mantidos na pasta `arquivos/` e continuam disponíveis através dos endereços `/arquivos/…`.
 
-O projeto é uma aplicação estática. Depois de importar o repositório na Vercel, este
-recognhece-a automaticamente como *framework estático* e publica o conteúdo da raiz,
-incluindo a pasta `arquivos/`. Não é necessário comando de compilação.
+## Conta técnica inicial
 
-> Nota: os dados de utilizadores e os metadados dos ficheiros ficam no navegador
-> (localStorage / IndexedDB). Para um repositório com base de dados partilhada entre
-> vários dispositivos, seria necessário adicionar um backend.
+O utilizador técnico **Goenha** é criado automaticamente na primeira execução com a senha inicial previamente definida. A senha não é apresentada no ecrã de login nem no formulário de edição. Depois de entrar, o técnico pode criar outros perfis em **Utilizadores**.
+
+## Armazenamento e dados
+
+- Os metadados de utilizadores, pastas e ficheiros ficam em `localStorage`.
+- Os ficheiros enviados pelo utilizador ficam em `IndexedDB` no navegador.
+- Os dados são específicos do navegador e do dispositivo. Para partilhar documentos entre vários dispositivos ou utilizar dados sensíveis em produção, é necessário um backend com autenticação e armazenamento centralizado.
 
 ## Desenvolvimento local
+
+Não são necessárias dependências nem uma etapa de compilação:
 
 ```bash
 python3 -m http.server 8000
 ```
 
-Abrir `http://localhost:8000` e entrar com `Goenha` / `0123`.
+Abrir `http://localhost:8000` no computador. No tablet ou telemóvel, é preciso aceder ao endereço IP local do computador que executa o servidor. Para um acesso remoto permanente, utilize a versão publicada na Vercel.
+
+## Publicação na Vercel
+
+O projeto é estático e usa `framework: null` no `vercel.json`. Não é necessário comando de build. Depois de ligar o repositório GitHub, publique a pasta raiz; os ficheiros em `arquivos/`, `css/`, `js/` e `assets/` serão servidos diretamente.

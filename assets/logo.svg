@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">Armazém de Trabalhos</title>
+  <defs>
+    <linearGradient id="gradient" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#3b82f6"/>
+      <stop offset="1" stop-color="#1d4ed8"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="17" fill="url(#gradient)"/>
+  <path d="M15 23.5V19a4 4 0 0 1 4-4h9l4 4h13a4 4 0 0 1 4 4v19a4 4 0 0 1-4 4H19a4 4 0 0 1-4-4V23.5Z" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <path d="M15 28h34M25 36h14M25 42h9" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+</svg>
