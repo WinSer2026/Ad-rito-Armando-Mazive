@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#0f172a">
+  <meta name="theme-color" content="#17202a">
   <meta name="description" content="Armazém de Trabalhos — o seu espaço profissional para organizar pastas e documentos.">
   <title>Armazém de Trabalhos</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
@@ -34,6 +34,9 @@
     <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/></symbol>
     <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></symbol>
+    <symbol id="i-folder-plus" viewBox="0 0 24 24"><path d="M3 7.5V6a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7.5Z"/><path d="M12 11v6M9 14h6"/></symbol>
+    <symbol id="i-user-plus" viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M2 21v-2a5 5 0 0 1 5-5h4a5 5 0 0 1 4 2M18 8v6M15 11h6"/></symbol>
+    <symbol id="i-login" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></symbol>
   </svg>
 
   <!-- ============ LOGIN ============ -->
@@ -83,8 +86,9 @@
           </div>
           <p id="loginNotice" class="form-message form-message-info hidden" role="status"></p>
           <p id="loginError" class="form-message form-message-error hidden" role="alert"></p>
-          <button type="submit" class="btn btn-primary btn-lg btn-block">
-            Entrar <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+          <button type="submit" class="btn btn-primary btn-lg btn-block" aria-label="Entrar" title="Entrar">
+            <svg class="icon" aria-hidden="true"><use href="#i-login"></use></svg>
+            <span class="sr-only">Entrar</span>
           </button>
         </form>
         <div class="login-security">
@@ -98,14 +102,14 @@
 
   <!-- ============ APLICAÇÃO ============ -->
   <div id="appView" class="app-shell hidden">
-    <button type="button" id="sidebarOverlay" class="sidebar-overlay hidden" aria-label="Fechar menu"></button>
+    <div id="sidebarOverlay" class="sidebar-overlay hidden" aria-hidden="true"></div>
     <aside id="sidebar" class="sidebar" aria-label="Menu principal">
       <div class="sidebar-top">
         <div class="brand brand-light">
           <img src="assets/logo.svg" alt="" width="42" height="42">
           <span><strong>Armazém</strong><small>de Trabalhos</small></span>
         </div>
-        <button type="button" class="icon-button sidebar-close" id="sidebarClose" aria-label="Fechar menu">
+        <button type="button" class="icon-button sidebar-close" id="sidebarClose" aria-label="Fechar menu" title="Fechar menu">
           <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
         </button>
       </div>
@@ -119,14 +123,20 @@
       </div>
 
       <nav class="sidebar-nav" aria-label="Navegação principal">
-        <button type="button" class="nav-item active" id="navProfile">
-          <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
-          <span>O meu perfil</span>
-        </button>
-        <button type="button" class="nav-item" id="navUsers" style="display:none">
-          <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
-          <span>Utilizadores</span>
-        </button>
+        <div class="nav-row">
+          <button type="button" class="nav-item active" id="navProfile" aria-label="O meu perfil" title="O meu perfil">
+            <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+            <span class="sr-only">O meu perfil</span>
+          </button>
+          <span class="nav-text">O meu perfil</span>
+        </div>
+        <div class="nav-row" id="navUsersRow" style="display:none">
+          <button type="button" class="nav-item" id="navUsers" aria-label="Utilizadores" title="Utilizadores">
+            <svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg>
+            <span class="sr-only">Utilizadores</span>
+          </button>
+          <span class="nav-text">Utilizadores</span>
+        </div>
       </nav>
 
       <div class="sidebar-section" id="profilesSection" style="display:none">
@@ -146,17 +156,20 @@
           <div class="storage-track" aria-hidden="true"><div id="storageBarFill"></div></div>
           <small>Referência local: 50 MB</small>
         </div>
-        <button type="button" class="btn btn-sidebar btn-block" id="logoutBtn" aria-label="Terminar sessão">
-          <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
-          Terminar sessão
-        </button>
+        <div class="sidebar-logout-row">
+          <button type="button" class="btn btn-sidebar icon-action" id="logoutBtn" aria-label="Terminar sessão" title="Terminar sessão">
+            <svg class="icon" aria-hidden="true"><use href="#i-logout"></use></svg>
+            <span class="sr-only">Terminar sessão</span>
+          </button>
+          <span class="sidebar-logout-label">Terminar sessão</span>
+        </div>
       </div>
     </aside>
 
     <div class="app-content">
       <header class="topbar">
         <div class="topbar-left">
-          <button type="button" class="icon-button mobile-menu-button" id="mobileMenuBtn" aria-label="Abrir menu" aria-controls="sidebar" aria-expanded="false">
+          <button type="button" class="icon-button mobile-menu-button" id="mobileMenuBtn" aria-label="Abrir menu" title="Abrir menu" aria-controls="sidebar" aria-expanded="false">
             <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
           </button>
           <div>
@@ -180,11 +193,13 @@
               <p id="profileSubtitle" class="page-subtitle">As suas pastas e documentos</p>
             </div>
             <div class="header-actions">
-              <button type="button" class="btn btn-secondary" id="newFolderBtn" title="Criar uma nova pasta no perfil atual">
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Nova pasta
+              <button type="button" class="btn btn-secondary icon-action" id="newFolderBtn" aria-label="Nova pasta" title="Criar uma nova pasta no perfil atual">
+                <svg class="icon" aria-hidden="true"><use href="#i-folder-plus"></use></svg>
+                <span class="sr-only">Nova pasta</span>
               </button>
-              <button type="button" class="btn btn-primary" id="uploadBtn" title="Adicionar ficheiros ao perfil atual">
-                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg> Carregar ficheiro
+              <button type="button" class="btn btn-primary icon-action" id="uploadBtn" aria-label="Carregar ficheiro" title="Adicionar ficheiros ao perfil atual">
+                <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+                <span class="sr-only">Carregar ficheiro</span>
               </button>
             </div>
           </header>
@@ -255,8 +270,9 @@
               <p class="page-subtitle">Crie acessos e defina o nível de permissão de cada perfil.</p>
             </div>
             <div class="header-actions">
-              <button type="button" class="btn btn-primary" id="newUserBtn">
-                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg> Novo utilizador
+              <button type="button" class="btn btn-primary icon-action" id="newUserBtn" aria-label="Novo utilizador" title="Novo utilizador">
+                <svg class="icon" aria-hidden="true"><use href="#i-user-plus"></use></svg>
+                <span class="sr-only">Novo utilizador</span>
               </button>
             </div>
           </header>
@@ -278,7 +294,7 @@
     <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
       <header class="modal-header">
         <h3 id="modalTitle">Informação</h3>
-        <button type="button" class="icon-button" id="modalClose" aria-label="Fechar janela"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+        <button type="button" class="icon-button" id="modalClose" aria-label="Fechar janela" title="Fechar janela"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
       </header>
       <div class="modal-body" id="modalBody"></div>
       <footer class="modal-footer" id="modalFooter"></footer>
@@ -291,8 +307,8 @@
       <header class="preview-header">
         <div class="preview-title-wrap"><span class="preview-file-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span><strong id="previewTitle">Ficheiro</strong></div>
         <div class="preview-actions">
-          <a id="previewDownload" class="btn btn-secondary btn-sm" download><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Descarregar</a>
-          <button type="button" class="icon-button" id="previewClose" aria-label="Fechar pré-visualização"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
+          <a id="previewDownload" class="btn btn-secondary btn-sm icon-action" download aria-label="Descarregar ficheiro" title="Descarregar ficheiro"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg><span class="sr-only">Descarregar</span></a>
+          <button type="button" class="icon-button" id="previewClose" aria-label="Fechar pré-visualização" title="Fechar pré-visualização"><svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg></button>
         </div>
       </header>
       <div class="preview-body" id="previewBody"></div>

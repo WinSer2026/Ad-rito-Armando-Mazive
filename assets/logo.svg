@@ -2,8 +2,8 @@
   <title id="title">Armazém de Trabalhos</title>
   <defs>
     <linearGradient id="gradient" x1="8" y1="6" x2="58" y2="60" gradientUnits="userSpaceOnUse">
-      <stop stop-color="#3b82f6"/>
-      <stop offset="1" stop-color="#1d4ed8"/>
+      <stop stop-color="#3f7b6d"/>
+      <stop offset="1" stop-color="#234f47"/>
     </linearGradient>
   </defs>
   <rect width="64" height="64" rx="17" fill="url(#gradient)"/>

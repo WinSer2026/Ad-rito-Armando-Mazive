@@ -383,6 +383,7 @@
     roleBadge.textContent = ROLES[user.role] + (user.role === 'simples' ? ' · ' + accessFor(user).label : '');
     roleBadge.className = 'role-badge role-' + user.role;
     $('navUsers').style.display = isTecnico() ? '' : 'none';
+    $('navUsersRow').style.display = isTecnico() ? '' : 'none';
     $('profilesSection').style.display = isTecnico() ? '' : 'none';
     $('newFolderBtn').style.display = canAdd() ? '' : 'none';
     $('uploadBtn').style.display = canAdd() ? '' : 'none';
@@ -391,13 +392,22 @@
     list.innerHTML = '';
     if (isTecnico()) {
       state.users.forEach(function (profile) {
+        var row = document.createElement('div');
+        row.className = 'profile-row';
         var button = document.createElement('button');
         button.type = 'button';
-        button.className = 'profile-link';
-        button.innerHTML = icon('user') + '<span>' + escapeHtml(profile.name || profile.username) + '</span>';
-        button.title = 'Entrar como ' + (profile.name || profile.username) + ' — credenciais necessárias';
+        button.className = 'profile-link icon-action';
+        var profileName = profile.name || profile.username;
+        button.innerHTML = icon('user') + '<span class="sr-only">' + escapeHtml(profileName) + '</span>';
+        button.setAttribute('aria-label', 'Entrar como ' + profileName);
+        button.title = 'Entrar como ' + profileName + ' — credenciais necessárias';
         button.addEventListener('click', function () { requestProfileLogin(profile); });
-        list.appendChild(button);
+        var label = document.createElement('span');
+        label.className = 'profile-label';
+        label.textContent = profileName;
+        row.appendChild(button);
+        row.appendChild(label);
+        list.appendChild(row);
       });
     }
     renderStorage();
@@ -506,10 +516,10 @@
       var folder = folderName(file.folderId);
       var meta = fmtSize(file.size) + ' · ' + fmtDate(file.created);
       if (isTecnico() && folder) meta += ' · ' + folder;
-      var actions = '<button type="button" class="btn btn-secondary btn-sm" data-act="preview">' + icon('eye') + ' Ver</button>' +
-        '<button type="button" class="btn btn-secondary btn-sm" data-act="download">' + icon('download') + ' Descarregar</button>';
-      if (canManageFile(file)) actions += '<button type="button" class="icon-button file-rename" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + '</button>';
-      if (canDelete()) actions += '<button type="button" class="btn btn-danger btn-sm" data-act="delete">' + icon('trash') + ' Apagar</button>';
+      var actions = '<button type="button" class="btn btn-secondary btn-sm icon-action" data-act="preview" aria-label="Ver ' + escapeHtml(file.name) + '" title="Ver">' + icon('eye') + '<span class="sr-only">Ver</span></button>' +
+        '<button type="button" class="btn btn-secondary btn-sm icon-action" data-act="download" aria-label="Descarregar ' + escapeHtml(file.name) + '" title="Descarregar">' + icon('download') + '<span class="sr-only">Descarregar</span></button>';
+      if (canManageFile(file)) actions += '<button type="button" class="icon-button file-rename" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + '<span class="sr-only">Renomear</span></button>';
+      if (canDelete()) actions += '<button type="button" class="btn btn-danger btn-sm icon-action" data-act="delete" aria-label="Apagar ' + escapeHtml(file.name) + '" title="Apagar">' + icon('trash') + '<span class="sr-only">Apagar</span></button>';
       card.innerHTML =
         '<div class="file-card-top"><span class="file-type ' + type.className + '">' + escapeHtml(type.label) + '</span>' +
         '<div class="file-card-info"><button type="button" class="file-name" data-act="preview" title="Pré-visualizar ' + escapeHtml(file.name) + '">' + escapeHtml(file.name) + '</button>' +
@@ -1047,6 +1057,13 @@
   }
 
   /* ---------- Modais ---------- */
+  function modalButtonIcon(label) {
+    if (/cancel/i.test(label)) return 'close';
+    if (/apagar|remover|eliminar/i.test(label)) return 'trash';
+    if (/carregar|upload/i.test(label)) return 'upload';
+    if (/criar|guardar|salvar/i.test(label)) return 'check';
+    return 'chevron-right';
+  }
   function openModal(title, bodyHtml, buttons) {
     lastFocusedElement = document.activeElement;
     $('modalTitle').textContent = title;
@@ -1056,8 +1073,10 @@
     (buttons || []).forEach(function (button) {
       var element = document.createElement('button');
       element.type = 'button';
-      element.className = 'btn ' + (button.cls || 'btn-primary');
-      element.textContent = button.label;
+      element.className = 'btn icon-action ' + (button.cls || 'btn-primary');
+      element.innerHTML = icon(modalButtonIcon(button.label)) + '<span class="sr-only">' + escapeHtml(button.label) + '</span>';
+      element.setAttribute('aria-label', button.label);
+      element.title = button.label;
       element.addEventListener('click', button.fn);
       footer.appendChild(element);
     });
@@ -1097,8 +1116,41 @@
     if ($('modalOverlay').classList.contains('hidden') && $('previewOverlay').classList.contains('hidden')) document.body.classList.remove('sidebar-open');
   }
 
+  /* ---------- Feedback de toque e clique ---------- */
+  function bindInteractionEffects() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    document.addEventListener('pointerdown', function (event) {
+      var target = event.target && event.target.closest ? event.target.closest('button, a.btn, .file-name') : null;
+      if (!target || target.disabled || target.classList.contains('sidebar-overlay')) return;
+      var rect = target.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height, 48) * 1.25;
+      var x = (event.clientX || rect.left + rect.width / 2) - rect.left;
+      var y = (event.clientY || rect.top + rect.height / 2) - rect.top;
+      var ripple = document.createElement('span');
+      ripple.className = 'tap-ripple';
+      ripple.setAttribute('aria-hidden', 'true');
+      ripple.style.width = size + 'px';
+      ripple.style.height = size + 'px';
+      ripple.style.left = (x - size / 2) + 'px';
+      ripple.style.top = (y - size / 2) + 'px';
+      target.classList.add('is-pressed');
+      target.appendChild(ripple);
+      setTimeout(function () {
+        ripple.remove();
+        target.classList.remove('is-pressed');
+      }, 520);
+    });
+    document.addEventListener('pointerup', function () {
+      document.querySelectorAll('.is-pressed').forEach(function (element) { element.classList.remove('is-pressed'); });
+    });
+    document.addEventListener('pointercancel', function () {
+      document.querySelectorAll('.is-pressed').forEach(function (element) { element.classList.remove('is-pressed'); });
+    });
+  }
+
   /* ---------- Eventos ---------- */
   function bindEvents() {
+    bindInteractionEffects();
     $('loginForm').addEventListener('submit', doLogin);
     $('logoutBtn').addEventListener('click', logout);
     $('navProfile').addEventListener('click', function () { showView('profile'); });

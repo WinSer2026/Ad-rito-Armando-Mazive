@@ -40,7 +40,7 @@
 @media (max-width: 900px) {
   .login-view { grid-template-columns: 1fr; }
   .login-showcase { display: none; }
-  .login-panel { min-height: 100vh; padding: 30px 22px; background: radial-gradient(circle at 50% 0, #e0eaff 0, transparent 45%), var(--canvas); }
+  .login-panel { min-height: 100vh; padding: 30px 22px; background: radial-gradient(circle at 50% 0, #e7efeb 0, transparent 45%), var(--canvas); }
   .mobile-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 27px; }
   .mobile-brand img { border-radius: 11px; }
   .mobile-brand strong { font-size: 16px; letter-spacing: -.02em; }
@@ -160,4 +160,44 @@
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}
+
+/* Ajustes finais para a versão premium com controlos apenas de ícone. */
+@media (max-width: 1100px) {
+  .sidebar { width: 282px; flex-basis: 282px; }
+  .nav-row { min-height: 50px; }
+  .nav-item { width: 46px; min-width: 46px; min-height: 46px; flex-basis: 46px; }
+  .profile-link { width: 40px; min-width: 40px; height: 40px; min-height: 40px; flex-basis: 40px; }
+}
+
+@media (max-width: 700px) {
+  .main-content { padding: 24px 16px 34px; }
+  .page-header h2 { font-size: 27px; }
+  .header-actions { display: flex; width: auto; align-self: flex-end; gap: 9px; }
+  .header-actions .btn { width: 44px; min-width: 44px; min-height: 44px; padding: 0; }
+  #usersView .header-actions { display: flex; width: auto; }
+  .file-actions { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .file-actions .btn { flex: 0 0 40px; width: 40px; min-width: 40px; min-height: 40px; padding: 0; }
+  .file-actions .file-rename { flex: 0 0 40px; width: 40px; height: 40px; min-height: 40px; }
+  .modal-footer { flex-direction: row; justify-content: flex-end; }
+  .modal-footer .btn { width: 42px; min-width: 42px; min-height: 42px; }
+  .preview-actions .btn { width: 40px; min-width: 40px; min-height: 40px; padding: 0; font-size: 0; }
+  .preview-actions .btn .icon { color: var(--muted); }
+  .sidebar-logout-row { gap: 12px; }
+}
+
+@media (max-width: 520px) {
+  .header-actions { align-self: flex-end; }
+  .file-actions { display: flex; grid-template-columns: none; }
+  .file-actions .btn:last-child:nth-child(odd) { grid-column: auto; }
+  .preview-actions .btn { width: 40px; color: var(--muted); }
+  .preview-actions .btn .icon { color: var(--muted); }
+  .folder-item.has-actions .folder-card { padding-right: 92px; }
+  .folder-item-actions .icon-button { width: 36px; height: 36px; }
+  .sort-button { width: 36px; height: 36px; min-height: 36px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tap-ripple { display: none; }
+  .btn, .icon-button, .nav-item, .profile-link, .sort-button, .folder-card, .file-name { transition: none; }
 }
