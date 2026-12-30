@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Armazém de Trabalhos — Login</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🗄️</text></svg>">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ============ ECRÃ DE LOGIN ============ -->
+<div id="loginView" class="login-view">
+  <div class="login-card">
+    <div class="login-brand">
+      <div class="brand-icon">🗄️</div>
+      <h1>Armazém de Trabalhos</h1>
+      <p>Área pessoal de armazenamento de documentos</p>
+    </div>
+    <form id="loginForm" class="login-form" autocomplete="off">
+      <label for="loginUsername">Utilizador</label>
+      <input type="text" id="loginUsername" placeholder="O seu nome de utilizador" required>
+      <label for="loginPassword">Senha</label>
+      <input type="password" id="loginPassword" placeholder="••••••••" required>
+      <p id="loginError" class="form-error hidden"></p>
+      <button type="submit" class="btn btn-primary btn-block">Entrar</button>
+    </form>
+    <p class="login-hint">Utilizador técnico: <strong>Goenha</strong> · Senha: <strong>0123</strong></p>
+  </div>
+</div>
+
+<!-- ============ APLICAÇÃO ============ -->
+<div id="appView" class="app-view hidden">
+  <aside class="sidebar">
+    <div class="sidebar-brand">
+      <span class="brand-icon small">🗄️</span>
+      <div>
+        <strong>Armazém</strong>
+        <small>de Trabalhos</small>
+      </div>
+    </div>
+
+    <div class="sidebar-user">
+      <div class="avatar" id="userAvatar">G</div>
+      <div class="sidebar-user-info">
+        <strong id="userName">—</strong>
+        <span id="userRole" class="role-badge">—</span>
+      </div>
+    </div>
+
+    <nav class="sidebar-nav">
+      <button class="nav-item active" id="navProfile">
+        <span class="nav-icon">📁</span> O meu perfil
+      </button>
+      <button class="nav-item" id="navUsers" style="display:none">
+        <span class="nav-icon">👥</span> Utilizadores
+      </button>
+    </nav>
+
+    <div class="sidebar-profiles" id="profilesSection" style="display:none">
+      <h4>Perfis</h4>
+      <div id="profilesList"></div>
+    </div>
+
+    <div class="sidebar-footer">
+      <div class="storage-info">
+        <span id="storageText">0 ficheiros · 0 MB</span>
+        <div class="storage-bar"><div id="storageBarFill"></div></div>
+      </div>
+      <button class="btn btn-ghost btn-block" id="logoutBtn">Sair</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <!-- Vista: Perfil -->
+    <section id="profileView">
+      <header class="main-header">
+        <div>
+          <h2 id="profileTitle">O meu perfil</h2>
+          <p id="profileSubtitle" class="muted">As suas pastas e documentos</p>
+        </div>
+        <div class="header-actions">
+          <input type="search" id="searchInput" placeholder="🔍 Pesquisar ficheiros…" class="search-input">
+          <button class="btn btn-outline" id="newFolderBtn">+ Nova pasta</button>
+          <button class="btn btn-primary" id="uploadBtn">⬆ Carregar ficheiro</button>
+        </div>
+      </header>
+
+      <div id="foldersSection">
+        <h3 class="section-title">Pastas de documentos</h3>
+        <div id="foldersGrid" class="folders-grid"></div>
+      </div>
+
+      <div class="files-header">
+        <h3 class="section-title" id="filesTitle">Ficheiros</h3>
+        <span id="filesCount" class="muted"></span>
+      </div>
+      <div id="filesGrid" class="files-grid"></div>
+      <div id="emptyState" class="empty-state hidden">
+        <div class="empty-icon">📭</div>
+        <p>Nenhum ficheiro encontrado.</p>
+        <p class="muted" id="emptyHint">Arraste ficheiros para aqui ou clique em “Carregar ficheiro”.</p>
+      </div>
+    </section>
+
+    <!-- Vista: Utilizadores (técnico) -->
+    <section id="usersView" class="hidden">
+      <header class="main-header">
+        <div>
+          <h2>Gestão de utilizadores</h2>
+          <p class="muted">Crie novos utilizadores e defina o nível de acesso de cada um.</p>
+        </div>
+        <button class="btn btn-primary" id="newUserBtn">+ Novo utilizador</button>
+      </header>
+      <div class="table-wrap">
+        <table class="users-table">
+          <thead>
+            <tr>
+              <th>Utilizador</th>
+              <th>Tipo</th>
+              <th>Nível de acesso</th>
+              <th>Criado em</th>
+              <th>Ações</th>
+            </tr>
+          </thead>
+          <tbody id="usersTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- ============ MODAL GENÉRICO ============ -->
+<div id="modalOverlay" class="modal-overlay hidden">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modalTitle">Modal</h3>
+      <button class="modal-close" id="modalClose">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+    <div class="modal-footer" id="modalFooter"></div>
+  </div>
+</div>
+
+<!-- ============ PRÉ-VISUALIZAÇÃO DE FICHEIRO ============ -->
+<div id="previewOverlay" class="preview-overlay hidden">
+  <div class="preview-box">
+    <div class="preview-header">
+      <strong id="previewTitle">Ficheiro</strong>
+      <div class="preview-actions">
+        <a id="previewDownload" class="btn btn-outline btn-sm" download>⬇ Descarregar</a>
+        <button class="modal-close" id="previewClose">✕</button>
+      </div>
+    </div>
+    <div class="preview-body" id="previewBody"></div>
+  </div>
+</div>
+
+<!-- Zona de arrastar e largar -->
+<div id="dropOverlay" class="drop-overlay hidden">
+  <div class="drop-box">
+    <div class="drop-icon">⬆</div>
+    <p>Largue os ficheiros para carregar</p>
+  </div>
+</div>
+
+<input type="file" id="fileInput" multiple class="hidden">
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
