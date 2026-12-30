@@ -22,10 +22,11 @@
       <input type="text" id="loginUsername" placeholder="O seu nome de utilizador" required>
       <label for="loginPassword">Senha</label>
       <input type="password" id="loginPassword" placeholder="••••••••" required>
+      <p id="loginNotice" class="login-notice hidden"></p>
       <p id="loginError" class="form-error hidden"></p>
       <button type="submit" class="btn btn-primary btn-block">Entrar</button>
     </form>
-    <p class="login-hint">Utilizador técnico: <strong>Goenha</strong> · Senha: <strong>0123</strong></p>
+    <p class="login-hint">Introduza as suas credenciais para aceder ao seu perfil.</p>
   </div>
 </div>
 
@@ -67,7 +68,9 @@
         <span id="storageText">0 ficheiros · 0 MB</span>
         <div class="storage-bar"><div id="storageBarFill"></div></div>
       </div>
-      <button class="btn btn-ghost btn-block" id="logoutBtn">Sair</button>
+      <button type="button" class="btn btn-outline btn-block logout-btn" id="logoutBtn" aria-label="Terminar sessão">
+        ↪ Terminar sessão
+      </button>
     </div>
   </aside>
 

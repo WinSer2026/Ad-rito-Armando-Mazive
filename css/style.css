@@ -122,6 +122,15 @@ body {
   padding-top: 16px;
 }
 .login-hint strong { color: var(--text); }
+.login-notice {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--primary-soft);
+  color: var(--primary-dark);
+  font-size: 13px;
+}
+.logout-btn { color: var(--text); }
 
 /* ---------- Layout da app ---------- */
 .app-view { display: flex; min-height: 100vh; }

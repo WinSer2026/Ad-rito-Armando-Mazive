@@ -190,13 +190,21 @@
     if (!id) return null;
     return state.users.find(function (u) { return u.id === id; }) || null;
   }
-  function logout() {
+  function showLogin(message) {
     state.currentUser = null;
     localStorage.removeItem(LS_SESSION);
+    closeModal();
+    $('previewOverlay').classList.add('hidden');
     $('appView').classList.add('hidden');
     $('loginView').classList.remove('hidden');
     $('loginForm').reset();
     $('loginError').classList.add('hidden');
+    $('loginNotice').textContent = message || '';
+    $('loginNotice').classList.toggle('hidden', !message);
+    $('loginUsername').focus();
+  }
+  function logout() {
+    showLogin('Sessão terminada. Introduza as suas credenciais para entrar novamente.');
   }
 
   /* ---------- Permissões ---------- */
@@ -235,6 +243,7 @@
     $('loginView').classList.add('hidden');
     $('appView').classList.remove('hidden');
     err.classList.add('hidden');
+    $('loginNotice').classList.add('hidden');
     initApp();
     toast('Bem-vindo(a), ' + user.name + '!');
   }
@@ -260,7 +269,7 @@
         b.className = 'profile-link';
         b.textContent = (usr.name || usr.username);
         b.title = usr.username + ' · ' + ROLES[usr.role];
-        b.addEventListener('click', function () { openProfile(usr); });
+        b.addEventListener('click', function () { requestProfileLogin(usr); });
         list.appendChild(b);
       });
     }
@@ -394,12 +403,10 @@
   }
 
   /* ---------- Perfis ---------- */
-  function openProfile(usr) {
-    state.activeFolderId = null;
-    $('profileTitle').textContent = 'Perfil de ' + (usr.name || usr.username);
-    $('profileSubtitle').textContent = 'Pastas e documentos de ' + (usr.name || usr.username);
-    renderFolders();
-    renderFiles();
+  function requestProfileLogin(usr) {
+    if (!isTecnico()) return;
+    showLogin('Para aceder ao perfil de ' + (usr.name || usr.username) +
+      ', introduza o nome de utilizador e a senha desse perfil.');
   }
 
   /* ---------- Ficheiros ---------- */
@@ -552,7 +559,9 @@
     openModal(isEdit ? 'Editar utilizador' : 'Novo utilizador', '' +
       '<div class="field"><label>Nome</label><input type="text" id="user_name" value="' + escapeHtml(u.name) + '" placeholder="Nome completo"></div>' +
       '<div class="field"><label>Nome de utilizador</label><input type="text" id="user_username" value="' + escapeHtml(u.username) + '" placeholder="Ex.: ana.silva"></div>' +
-      '<div class="field"><label>Senha</label><input type="text" id="user_password" value="' + escapeHtml(u.password) + '" placeholder="Senha de acesso"></div>' +
+      '<div class="field"><label>' + (isEdit ? 'Nova senha (opcional)' : 'Senha') + '</label>' +
+      '<input type="password" id="user_password" value="" autocomplete="new-password" placeholder="' +
+      (isEdit ? 'Deixe em branco para manter a senha atual' : 'Senha de acesso') + '"></div>' +
       '<div class="field"><label>Tipo de utilizador</label><select id="user_role">' +
         '<option value="simples"' + (u.role === 'simples' ? ' selected' : '') + '>Simples</option>' +
         '<option value="tecnico"' + (u.role === 'tecnico' ? ' selected' : '') + '>Técnico</option>' +
@@ -570,7 +579,10 @@
             var password = $('user_password').value;
             var role = $('user_role').value;
             var access = role === 'tecnico' ? 'completo' : $('user_access').value;
-            if (!name || !username || !password) { toast('Preencha nome, utilizador e senha.'); return; }
+            if (!name || !username || (!isEdit && !password)) {
+              toast(isEdit ? 'Preencha nome e utilizador.' : 'Preencha nome, utilizador e senha.');
+              return;
+            }
             var dup = state.users.find(function (x) { return x.username.toLowerCase() === username.toLowerCase() && (!user || x.id !== user.id); });
             if (dup) { toast('Esse nome de utilizador já existe.'); return; }
 
@@ -637,7 +649,7 @@
     renderSidebar();
     renderFolders();
     renderFiles();
-    renderUsers();
+    if (isTecnico()) renderUsers();
     $('profileView').classList.remove('hidden');
     $('usersView').classList.add('hidden');
     $('navProfile').classList.add('active');
