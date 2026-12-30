@@ -14,6 +14,7 @@
   var LS_FOLDERS = 'armazem.folders';
   var LS_FILES = 'armazem.files';
   var LS_SESSION = 'armazem.session';
+  var LS_THEME = 'armazem.theme';
   var SEED_VERSION = 'armazem.seed.v3';
 
   var ROLES = { tecnico: 'Técnico', simples: 'Simples' };
@@ -42,8 +43,10 @@
     folders: [],
     files: [],
     activeFolderId: null,
+    selectedFileId: null,
     searchTerm: '',
     view: 'profile',
+    theme: 'light',
     pendingFiles: [],
     folderSort: 'name-asc',
     fileSort: 'date-desc'
@@ -66,6 +69,30 @@
   }
   function icon(name, extraClass) {
     return '<svg class="icon ' + (extraClass || '') + '" aria-hidden="true"><use href="#i-' + name + '"></use></svg>';
+  }
+  function initTheme() {
+    var saved = storageGet(LS_THEME);
+    state.theme = saved === 'dark' || saved === 'light' ? saved : 'light';
+    applyTheme();
+  }
+  function applyTheme() {
+    var dark = state.theme === 'dark';
+    var label = dark ? 'Ativar modo claro' : 'Ativar modo escuro';
+    document.documentElement.setAttribute('data-theme', state.theme);
+    var button = $('themeToggleBtn');
+    if (!button) return;
+    button.setAttribute('aria-label', label);
+    button.setAttribute('title', label);
+    button.setAttribute('aria-pressed', dark ? 'true' : 'false');
+    $('themeToggleLabel').textContent = label;
+    var meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', dark ? '#101713' : '#17202a');
+  }
+  function toggleTheme() {
+    state.theme = state.theme === 'dark' ? 'light' : 'dark';
+    storageSet(LS_THEME, state.theme);
+    applyTheme();
+    toast(state.theme === 'dark' ? 'Modo escuro ativado.' : 'Modo claro ativado.', 'info');
   }
   function initials(name) {
     var parts = String(name || '?').trim().split(/\s+/);
@@ -306,6 +333,7 @@
     state.currentUser = null;
     state.view = 'profile';
     state.activeFolderId = null;
+    state.selectedFileId = null;
     state.pendingFiles = [];
     resetSortState();
     storageRemove(LS_SESSION);
@@ -351,6 +379,7 @@
   function initApp() {
     if (!state.currentUser) { showLogin(''); return; }
     state.activeFolderId = null;
+    state.selectedFileId = null;
     state.searchTerm = '';
     $('searchInput').value = '';
     syncSortControls();
@@ -451,6 +480,7 @@
         '<span class="folder-card-top"><span class="folder-icon-wrap">' + icon('folder') + '</span><span class="folder-arrow">' + icon('chevron-right') + '</span></span>' +
         '<span class="folder-card-info"><span class="folder-name">' + escapeHtml(folder.name) + '</span><span class="folder-meta">' + count + (count === 1 ? ' ficheiro' : ' ficheiros') + '</span></span>';
       button.addEventListener('click', function () {
+        state.selectedFileId = null;
         state.activeFolderId = state.activeFolderId === folder.id ? null : folder.id;
         renderFolders();
         renderFiles();
@@ -488,6 +518,10 @@
       grid.appendChild(item);
     });
   }
+  function toggleFileDetails(fileId) {
+    state.selectedFileId = state.selectedFileId === fileId ? null : fileId;
+    renderFiles();
+  }
   function renderFiles() {
     var grid = $('filesGrid');
     var empty = $('emptyState');
@@ -497,6 +531,7 @@
       if (term && file.name.toLowerCase().indexOf(term) < 0) return false;
       return true;
     }));
+    if (state.selectedFileId && !files.some(function (file) { return file.id === state.selectedFileId; })) state.selectedFileId = null;
 
     grid.innerHTML = '';
     $('filesCount').textContent = files.length + (files.length === 1 ? ' ficheiro' : ' ficheiros');
@@ -510,30 +545,47 @@
     empty.classList.add('hidden');
 
     files.forEach(function (file) {
+      var isSelected = state.selectedFileId === file.id;
       var card = document.createElement('article');
-      card.className = 'file-card';
+      card.className = 'file-card' + (isSelected ? ' is-selected' : '');
+      card.setAttribute('data-file-id', file.id);
       var type = fileType(file);
       var folder = folderName(file.folderId);
       var meta = fmtSize(file.size) + ' · ' + fmtDate(file.created);
       if (isTecnico() && folder) meta += ' · ' + folder;
+      var detailsId = 'file-details-' + String(file.id).replace(/[^a-zA-Z0-9_-]/g, '');
       var actions = '<button type="button" class="btn btn-secondary btn-sm icon-action" data-act="preview" aria-label="Ver ' + escapeHtml(file.name) + '" title="Ver">' + icon('eye') + '<span class="sr-only">Ver</span></button>' +
         '<button type="button" class="btn btn-secondary btn-sm icon-action" data-act="download" aria-label="Descarregar ' + escapeHtml(file.name) + '" title="Descarregar">' + icon('download') + '<span class="sr-only">Descarregar</span></button>';
       if (canManageFile(file)) actions += '<button type="button" class="icon-button file-rename" data-act="rename" aria-label="Renomear ' + escapeHtml(file.name) + '" title="Renomear ficheiro">' + icon('edit') + '<span class="sr-only">Renomear</span></button>';
       if (canDelete()) actions += '<button type="button" class="btn btn-danger btn-sm icon-action" data-act="delete" aria-label="Apagar ' + escapeHtml(file.name) + '" title="Apagar">' + icon('trash') + '<span class="sr-only">Apagar</span></button>';
+      var details = '<div id="' + detailsId + '" class="file-details' + (isSelected ? '' : ' hidden') + '">' +
+        '<div class="file-details-meta">' +
+          '<span><small>Tipo</small><strong>' + escapeHtml(type.label) + '</strong></span>' +
+          '<span><small>Tamanho</small><strong>' + escapeHtml(fmtSize(file.size)) + '</strong></span>' +
+          '<span><small>Pasta</small><strong>' + escapeHtml(folder || 'Sem pasta') + '</strong></span>' +
+          '<span><small>Adicionado</small><strong>' + escapeHtml(fmtDate(file.created)) + '</strong></span>' +
+        '</div>' +
+        '<div class="file-actions">' + actions + '</div>' +
+      '</div>';
       card.innerHTML =
         '<div class="file-card-top"><span class="file-type ' + type.className + '">' + escapeHtml(type.label) + '</span>' +
-        '<div class="file-card-info"><button type="button" class="file-name" data-act="preview" title="Pré-visualizar ' + escapeHtml(file.name) + '">' + escapeHtml(file.name) + '</button>' +
-        '<div class="file-meta">' + escapeHtml(meta) + '</div></div></div>' +
-        '<div class="file-actions">' + actions + '</div>';
+        '<div class="file-card-info"><button type="button" class="file-name" data-act="details" aria-expanded="' + (isSelected ? 'true' : 'false') + '" aria-controls="' + detailsId + '" title="' + (isSelected ? 'Ocultar detalhes' : 'Mostrar detalhes') + ' de ' + escapeHtml(file.name) + '">' + escapeHtml(file.name) + '</button>' +
+        '<span class="file-expand-indicator" aria-hidden="true">' + icon('chevron-right') + '</span>' +
+        '<div class="file-meta">' + escapeHtml(meta) + '</div></div></div>' + details;
       card.querySelectorAll('[data-act]').forEach(function (element) {
         element.addEventListener('click', function (event) {
           event.stopPropagation();
           var action = element.getAttribute('data-act');
-          if (action === 'preview') previewFile(file);
+          if (action === 'details') toggleFileDetails(file.id);
+          else if (action === 'preview') previewFile(file);
           else if (action === 'download') downloadFile(file);
           else if (action === 'rename') openRenameFileModal(file);
           else if (action === 'delete') confirmDelete(file);
         });
+      });
+      card.addEventListener('click', function (event) {
+        if (event.target.closest && event.target.closest('[data-act], .file-details')) return;
+        toggleFileDetails(file.id);
       });
       grid.appendChild(card);
     });
@@ -1152,6 +1204,7 @@
   function bindEvents() {
     bindInteractionEffects();
     $('loginForm').addEventListener('submit', doLogin);
+    $('themeToggleBtn').addEventListener('click', toggleTheme);
     $('logoutBtn').addEventListener('click', logout);
     $('navProfile').addEventListener('click', function () { showView('profile'); });
     $('navUsers').addEventListener('click', function () { if (isTecnico()) showView('users'); });
@@ -1205,6 +1258,7 @@
 
   /* ---------- Arranque ---------- */
   document.addEventListener('DOMContentLoaded', function () {
+    initTheme();
     seed();
     bindEvents();
     openDB().catch(function () { /* Se o IndexedDB estiver indisponível, o upload mostrará uma mensagem. */ });
