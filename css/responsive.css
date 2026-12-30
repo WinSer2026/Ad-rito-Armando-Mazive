@@ -231,3 +231,6 @@
   .folder-item.has-actions .folder-card { padding-right: 76px; }
   .header-actions .btn { width: 40px; min-width: 40px; min-height: 40px; }
 }
+
+/* O técnico tem download, renomear e apagar: reservar espaço para os três ícones. */
+.folder-item.has-actions.has-delete .folder-card { padding-right: 136px; }

@@ -301,6 +301,10 @@
     // A regra é deliberadamente baseada no papel: simples nunca apaga.
     return isTecnico();
   }
+  function canDeleteFolder(folder) {
+    // A eliminação de pastas e do respetivo conteúdo é exclusiva do técnico.
+    return !!(isTecnico() && folder && isFolderVisible(folder));
+  }
   function isFolderVisible(folder) {
     return !!folder && visibleFolders().some(function (item) { return item.id === folder.id; });
   }
@@ -471,8 +475,9 @@
     folders.forEach(function (folder) {
       var count = files.filter(function (file) { return file.folderId === folder.id; }).length;
       var canManage = canManageFolder(folder);
+      var canRemoveFolder = canDeleteFolder(folder);
       var item = document.createElement('div');
-      item.className = 'folder-item has-actions';
+      item.className = 'folder-item has-actions' + (canRemoveFolder ? ' has-delete' : '');
       var button = document.createElement('button');
       button.type = 'button';
       button.className = 'folder-chip folder-card' + (state.activeFolderId === folder.id ? ' active' : '');
@@ -513,6 +518,20 @@
           openRenameFolderModal(folder);
         });
         actions.appendChild(renameButton);
+      }
+      if (canRemoveFolder) {
+        var deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.className = 'icon-button folder-delete danger';
+        deleteButton.setAttribute('data-act', 'delete-folder');
+        deleteButton.setAttribute('aria-label', 'Apagar pasta ' + folder.name);
+        deleteButton.title = 'Apagar pasta';
+        deleteButton.innerHTML = icon('trash');
+        deleteButton.addEventListener('click', function (event) {
+          event.stopPropagation();
+          confirmDeleteFolder(folder);
+        });
+        actions.appendChild(deleteButton);
       }
       item.appendChild(actions);
       grid.appendChild(item);
@@ -1106,6 +1125,34 @@
           toast('Ficheiro apagado.', 'success');
       } }
     ]);
+  }
+
+  function confirmDeleteFolder(folder) {
+    if (!canDeleteFolder(folder)) { toast('Não tem permissão para apagar pastas.', 'error'); return; }
+    var folderFiles = state.files.filter(function (file) { return file.folderId === folder.id; });
+    var contents = folderFiles.length
+      ? ' Serão apagados ' + folderFiles.length + (folderFiles.length === 1 ? ' ficheiro' : ' ficheiros') + ' que contém na pasta.'
+      : ' A pasta está vazia.';
+    openModal('Apagar pasta',
+      '<p>Tem a certeza que quer apagar <strong>' + escapeHtml(folder.name) + '</strong>?</p><p>' + contents + ' Esta ação é irreversível.</p>',
+      [
+        { label: 'Cancelar', cls: 'btn-secondary', fn: closeModal },
+        { label: 'Apagar pasta', cls: 'btn-danger', fn: function () {
+            if (!canDeleteFolder(folder)) { closeModal(); toast('Não tem permissão para apagar pastas.', 'error'); return; }
+            var removedFiles = state.files.filter(function (file) { return file.folderId === folder.id; });
+            state.folders = state.folders.filter(function (item) { return item.id !== folder.id; });
+            state.files = state.files.filter(function (file) { return file.folderId !== folder.id; });
+            if (state.activeFolderId === folder.id) state.activeFolderId = null;
+            if (state.selectedFileId && removedFiles.some(function (file) { return file.id === state.selectedFileId; })) {
+              state.selectedFileId = null;
+              closePreview();
+            }
+            removedFiles.forEach(function (file) { if (file.source === 'blob') idbDelete(file.id).catch(function () {}); });
+            saveFolders(); saveFiles(); closeModal();
+            renderFolders(); renderFiles(); renderStorage(); renderSidebar();
+            toast('Pasta “' + folder.name + '” apagada.', 'success');
+        } }
+      ]);
   }
 
   /* ---------- Modais ---------- */

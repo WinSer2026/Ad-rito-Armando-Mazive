@@ -10,6 +10,7 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 - Ordenação compacta de pastas e ficheiros com botões **A–Z/Z–A** e setas temporais.
 - Renomeação de pastas e ficheiros com botões de ícone, mantendo o conteúdo e as permissões.
 - Download de uma pasta completa em ZIP, gerado no navegador com todos os ficheiros visíveis dessa pasta.
+- Apagar pastas e o respetivo conteúdo pelo perfil de técnico, com confirmação antes da ação.
 - Carregamento de qualquer tipo de ficheiro, por botão ou arrastar-e-largar.
 - Pré-visualização de PDF, imagem, texto, áudio e vídeo.
 - Download e pré-visualização de ficheiros guardados no navegador.
@@ -33,8 +34,9 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 | Gerir utilizadores e níveis de acesso | ✅ | ❌ |
 | Ver a lista de outros utilizadores | ✅ | ❌ |
 | Apagar ficheiros | ✅ | ❌ |
+| Apagar pastas e o respetivo conteúdo | ✅ | ❌ |
 
-Os perfis simples apenas acedem ao próprio perfil. Não veem outros utilizadores e nunca apresentam a opção de apagar ficheiros, mesmo com o nível **Completo**.
+Os perfis simples apenas acedem ao próprio perfil. Não veem outros utilizadores e nunca apresentam a opção de apagar ficheiros ou pastas, mesmo com o nível **Completo**.
 
 ### Níveis de acesso dos perfis simples
 
@@ -44,7 +46,7 @@ Os perfis simples apenas acedem ao próprio perfil. Não veem outros utilizadore
 | Leitura e escrita | ✅ | ✅ | ✅ | ❌ |
 | Completo | ✅ | ✅ | ✅ | ❌ |
 
-O técnico tem administração total e pode apagar ficheiros.
+O técnico tem administração total e pode apagar ficheiros e pastas. Ao apagar uma pasta, os ficheiros que contém também são removidos da interface e do armazenamento do navegador.
 
 ## Estrutura do repositório
 
