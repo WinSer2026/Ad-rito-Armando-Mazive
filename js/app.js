@@ -1,5 +1,5 @@
 /* ============================================================
-   Armazém de Trabalhos
+   Repositório de Adérito Mazive
    Aplicação estática: autenticação, perfis, pastas e documentos.
    Os metadados ficam em localStorage; os ficheiros enviados,
    em IndexedDB. Os PDFs iniciais são servidos de /arquivos/.

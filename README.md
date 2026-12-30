@@ -1,4 +1,4 @@
-# Armazém de Trabalhos
+# Repositório de Adérito Mazive
 
 Aplicação web estática para organizar trabalhos, pastas e documentos com login e perfis de acesso. A interface foi organizada para computador, tablet e telemóvel e pode ser publicada diretamente na Vercel.
 
