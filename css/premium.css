@@ -7,40 +7,90 @@
 :root {
   --font: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --display-font: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
-  --glass: rgba(255, 255, 255, .58);
-  --glass-strong: rgba(255, 255, 255, .84);
-  --panel: rgba(255, 255, 255, .80);
-  --card: rgba(255, 255, 255, .92);
-  --table-bg: rgba(255, 255, 255, .96);
-  --glass-border: rgba(255, 255, 255, .82);
-  --glass-shadow: 0 18px 50px rgba(23, 32, 42, .09);
+  --navy: #17251f;
+  --navy-soft: #22352c;
+  --primary: #245b4c;
+  --primary-dark: #183f35;
+  --primary-soft: #e8f0eb;
+  --canvas: #f5f4ef;
+  --surface: #fffefa;
+  --surface-muted: #f7f7f2;
+  --border: #dfe5df;
+  --border-strong: #c8d2ca;
+  --text: #202b26;
+  --muted: #68746d;
+  --muted-light: #929c95;
+  --danger: #a34f4f;
+  --danger-soft: #fff1ee;
+  --success: #2f6b55;
+  --success-soft: #e9f3ed;
+  --warning: #9a6a25;
+  --warning-soft: #fff5e5;
+  --violet: #a27b3f;
+  --violet-soft: #f3ecdf;
+  --gold: #a27b3f;
+  --gold-bright: #f4c95d;
+  --file-name-yellow: #f2b705;
+  --file-name-glow: rgba(255, 193, 7, .38);
+  --glass: rgba(255, 254, 250, .62);
+  --glass-strong: rgba(255, 254, 250, .88);
+  --panel: rgba(255, 254, 250, .84);
+  --card: rgba(255, 254, 250, .94);
+  --table-bg: rgba(255, 254, 250, .97);
+  --glass-border: rgba(255, 255, 255, .86);
+  --glass-shadow: 0 18px 50px rgba(32, 43, 38, .10);
   --radius-lg: 24px;
   --radius: 18px;
   --radius-sm: 14px;
 }
 
 :root[data-theme="dark"] {
-  --glass: rgba(24, 33, 29, .62);
-  --glass-strong: rgba(24, 33, 29, .86);
-  --panel: rgba(24, 33, 29, .88);
-  --card: rgba(24, 33, 29, .94);
-  --table-bg: rgba(24, 33, 29, .96);
+  --navy: #101713;
+  --navy-soft: #18231e;
+  --primary: #78ad96;
+  --primary-dark: #a2d0b8;
+  --primary-soft: #1d3028;
+  --canvas: #101512;
+  --surface: #18211d;
+  --surface-muted: #141c18;
+  --border: #2b3932;
+  --border-strong: #405247;
+  --text: #edf3ef;
+  --muted: #a0afa6;
+  --muted-light: #74837a;
+  --danger: #e08b84;
+  --danger-soft: #352220;
+  --success: #8bc0a8;
+  --success-soft: #1d3028;
+  --warning: #e4bc68;
+  --warning-soft: #352b18;
+  --violet: #e2c07a;
+  --violet-soft: #352b18;
+  --gold: #e2c07a;
+  --gold-bright: #ffd166;
+  --file-name-yellow: #ffd60a;
+  --file-name-glow: rgba(255, 214, 10, .5);
+  --glass: rgba(24, 33, 29, .66);
+  --glass-strong: rgba(24, 33, 29, .88);
+  --panel: rgba(24, 33, 29, .90);
+  --card: rgba(24, 33, 29, .95);
+  --table-bg: rgba(24, 33, 29, .97);
   --glass-border: rgba(255, 255, 255, .12);
   --glass-shadow: 0 18px 50px rgba(0, 0, 0, .28);
 }
 
-html { background: #eef3f0; }
+html { background: #f5f4ef; }
 :root[data-theme="dark"] html { background: #0f1512; }
 body {
   background:
-    radial-gradient(circle at 4% 0%, rgba(47, 107, 95, .13), transparent 32rem),
-    radial-gradient(circle at 96% 4%, rgba(177, 138, 82, .12), transparent 28rem),
-    linear-gradient(135deg, #f3f6f3 0%, #edf3ef 48%, #f7f5ef 100%);
+    radial-gradient(circle at 4% 0%, rgba(36, 91, 76, .14), transparent 32rem),
+    radial-gradient(circle at 96% 4%, rgba(162, 123, 63, .13), transparent 28rem),
+    linear-gradient(135deg, #f5f4ef 0%, #eef2ec 48%, #f8f5ee 100%);
 }
 :root[data-theme="dark"] body {
   background:
-    radial-gradient(circle at 4% 0%, rgba(47, 107, 95, .24), transparent 34rem),
-    radial-gradient(circle at 96% 4%, rgba(177, 138, 82, .12), transparent 30rem),
+    radial-gradient(circle at 4% 0%, rgba(36, 91, 76, .26), transparent 34rem),
+    radial-gradient(circle at 96% 4%, rgba(162, 123, 63, .12), transparent 30rem),
     linear-gradient(135deg, #0d1411 0%, #111a16 52%, #151a17 100%);
 }
 .app-shell, .login-view, .login-panel { background: transparent; }
@@ -52,12 +102,12 @@ body {
   backdrop-filter: blur(18px) saturate(140%);
 }
 .sidebar {
-  background: linear-gradient(180deg, rgba(23, 32, 42, .92), rgba(19, 26, 34, .82));
+  background: linear-gradient(180deg, rgba(23, 43, 35, .94), rgba(18, 32, 27, .86));
   border-right: 1px solid rgba(255, 255, 255, .12);
-  box-shadow: 18px 0 50px rgba(23, 32, 42, .12);
+  box-shadow: 18px 0 50px rgba(32, 43, 38, .12);
 }
 :root[data-theme="dark"] .sidebar {
-  background: linear-gradient(180deg, rgba(16, 23, 19, .94), rgba(12, 18, 15, .86));
+  background: linear-gradient(180deg, rgba(13, 25, 20, .96), rgba(10, 20, 16, .90));
   border-right-color: rgba(255, 255, 255, .08);
 }
 .topbar {
@@ -259,3 +309,57 @@ body {
 @supports not (backdrop-filter: blur(1px)) {
   .topbar, .login-card, .modal, .preview-box, .stat-card, .content-section { background: var(--surface); }
 }
+
+/* ============================================================
+   Paleta final premium: verde floresta, champanhe e neutros quentes
+   ============================================================ */
+.login-showcase { background: linear-gradient(145deg, #152a23 0%, #1d352b 62%, #285243 100%); }
+:root[data-theme="dark"] .login-showcase { background: linear-gradient(145deg, #0d1914 0%, #14251d 62%, #1d3b2e 100%); }
+.login-showcase::before { background: rgba(36, 91, 76, .24); }
+.login-showcase::after { background: rgba(162, 123, 63, .14); }
+.brand-light small, .eyebrow-light { color: #b7c8bd; }
+.showcase-copy > p { color: #c3cec7; }
+.feature-list li { color: #d5dfd8; }
+.showcase-footer { color: #a9b8b0; }
+
+.btn-primary { box-shadow: 0 8px 18px rgba(36, 91, 76, .18); }
+.btn-primary:hover { box-shadow: 0 10px 24px rgba(36, 91, 76, .24); }
+.btn-secondary:hover, .icon-button:hover, .sort-button:hover { border-color: #b7cec5; }
+.form-field label, .field label { color: var(--text); }
+.form-control::placeholder, .field input::placeholder, .field textarea::placeholder { color: #8a958e; }
+.form-control:focus, .field input:focus, .field select:focus, .field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 4px rgba(36, 91, 76, .10);
+}
+.form-message-info { border-color: #cfe0d6; }
+.btn:focus-visible, .icon-button:focus-visible, .nav-item:focus-visible,
+.profile-link:focus-visible, .sort-button:focus-visible, .folder-card:focus-visible,
+.file-name:focus-visible { outline-color: rgba(36, 91, 76, .25); }
+
+.role-badge { color: #c4ded1; background: rgba(36, 91, 76, .18); }
+.role-badge.role-simples { color: #c2ccc6; background: rgba(255, 255, 255, .08); }
+:root[data-theme="dark"] .role-badge { color: #b8d8cd; background: rgba(63, 123, 109, .18); }
+:root[data-theme="dark"] .role-badge.role-simples { color: #b7c2c7; background: rgba(255, 255, 255, .08); }
+.nav-item, .profile-link { color: #93a49a; }
+.nav-text, .profile-label, .storage-card-heading { color: #a9b8b0; }
+.sidebar-section-heading, .sidebar-section-heading small { color: #829189; }
+.section-count { background: #f0f2ed; }
+:root[data-theme="dark"] .section-count { background: #1d2922; }
+.folder-card:hover { border-color: #b7cec5; }
+:root[data-theme="dark"] .folder-card:hover { border-color: var(--primary); }
+.folder-card.active { box-shadow: 0 0 0 3px rgba(36, 91, 76, .08), var(--shadow-sm); }
+
+.file-type-archive, .file-type-media, .file-type-code, .badge.simples {
+  color: #5f6b64;
+  background: #f0f3f1;
+}
+:root[data-theme="dark"] .file-type-archive,
+:root[data-theme="dark"] .file-type-media,
+:root[data-theme="dark"] .file-type-code,
+:root[data-theme="dark"] .badge.simples { color: var(--muted); background: #24302a; }
+.preview-text { color: #3f4b45; }
+:root[data-theme="dark"] .preview-text { color: var(--text); }
+.toast-info { background: #344b42; }
+:root[data-theme="dark"] .toast-info { background: #2c4038; }
+.preview-actions .btn .icon { color: #46534d; }
+:root[data-theme="dark"] .preview-actions .btn .icon { color: var(--muted); }
