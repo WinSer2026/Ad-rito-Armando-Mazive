@@ -15,7 +15,18 @@
   var LS_FILES = 'armazem.files';
   var LS_SESSION = 'armazem.session';
   var LS_THEME = 'armazem.theme';
+  var LS_ATTEMPTS = 'armazem.loginAttempts';
+  var LS_AUDIT = 'armazem.audit';
   var SEED_VERSION = 'armazem.seed.v3';
+
+  /* ---------- Segurança (endurecimento) ---------- */
+  var MAX_FILE_SIZE = 50 * 1024 * 1024; // 50 MB por ficheiro
+  var SESSION_TTL = 8 * 60 * 60 * 1000; // sessão máxima: 8 horas
+  var IDLE_TTL = 30 * 60 * 1000; // inatividade máxima: 30 minutos
+  var MAX_LOGIN_ATTEMPTS = 5; // tentativas falhadas antes do bloqueio
+  var MIN_PASSWORD_LENGTH = 8;
+  var BLOCKED_EXTENSIONS = ['html', 'htm', 'xhtml', 'js', 'mjs', 'cjs', 'exe', 'bat', 'cmd', 'sh', 'php', 'jsp', 'asp', 'aspx', 'jar', 'scr', 'com', 'vbs', 'ps1', 'msi', 'dll', 'so', 'dylib'];
+  var SEED_PASSWORD_HASH = 'sha256$armazem-seed-v1$0f5035d4efa10a32910111907adcce570abcf725534dd5ec1c40f9d6ef78b18c';
 
   var ROLES = { tecnico: 'Técnico', simples: 'Simples' };
   var ACCESS = {
@@ -249,6 +260,151 @@
     storageSet(LS_FILES, JSON.stringify(persisted));
   }
 
+  /* ---------- Senhas com hash (nunca em texto simples) ---------- */
+  function randomSalt() {
+    var bytes = new Uint8Array(16);
+    if (window.crypto && window.crypto.getRandomValues) window.crypto.getRandomValues(bytes);
+    else for (var i = 0; i < bytes.length; i += 1) bytes[i] = Math.floor(Math.random() * 256);
+    return Array.prototype.map.call(bytes, function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+  }
+  function fnvHash(text) {
+    // Fallback apenas para contextos sem WebCrypto (ex.: file://). Mais fraco que SHA-256.
+    var hash = 0x811c9dc5;
+    for (var i = 0; i < text.length; i += 1) {
+      hash ^= text.charCodeAt(i);
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+    }
+    return ('0000000' + hash.toString(16)).slice(-8);
+  }
+  function hashPassword(password) {
+    var salt = randomSalt();
+    var payload = salt + ':' + String(password);
+    if (window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)).then(function (buffer) {
+        var hex = Array.prototype.map.call(new Uint8Array(buffer), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        return 'sha256$' + salt + '$' + hex;
+      });
+    }
+    return Promise.resolve('fnv$' + salt + '$' + fnvHash(payload));
+  }
+  function verifyPassword(password, stored) {
+    if (!stored || typeof stored !== 'string') return Promise.resolve(false);
+    var parts = stored.split('$');
+    if (parts.length !== 3) return Promise.resolve(false);
+    var algorithm = parts[0], salt = parts[1], expected = parts[2];
+    var payload = salt + ':' + String(password);
+    if (algorithm === 'sha256' && window.crypto && window.crypto.subtle && window.crypto.subtle.digest) {
+      return window.crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload)).then(function (buffer) {
+        var hex = Array.prototype.map.call(new Uint8Array(buffer), function (b) { return ('0' + b.toString(16)).slice(-2); }).join('');
+        return timingSafeEqual(hex, expected);
+      }).catch(function () { return false; });
+    }
+    if (algorithm === 'fnv') return Promise.resolve(timingSafeEqual(fnvHash(payload), expected));
+    return Promise.resolve(false);
+  }
+  function timingSafeEqual(a, b) {
+    var left = String(a), right = String(b);
+    if (left.length !== right.length) return false;
+    var diff = 0;
+    for (var i = 0; i < left.length; i += 1) diff |= left.charCodeAt(i) ^ right.charCodeAt(i);
+    return diff === 0;
+  }
+  function isHashedPassword(stored) {
+    return typeof stored === 'string' && (stored.indexOf('sha256$') === 0 || stored.indexOf('fnv$') === 0);
+  }
+  function migratePlaintextPasswords() {
+    var jobs = state.users.filter(function (user) { return !isHashedPassword(user.password); }).map(function (user) {
+      return hashPassword(user.password || '').then(function (hashed) {
+        user.password = hashed;
+        if (!user.mustChangePassword && user.password === SEED_PASSWORD_HASH) user.mustChangePassword = true;
+      });
+    });
+    return Promise.all(jobs).then(function () { if (jobs.length) saveUsers(); });
+  }
+  function passwordPolicyError(password, isEdit) {
+    if (!password) return isEdit ? '' : 'Defina uma senha.';
+    if (String(password).length < MIN_PASSWORD_LENGTH) return 'A senha deve ter pelo menos ' + MIN_PASSWORD_LENGTH + ' caracteres.';
+    if (/^\s*$/.test(password)) return 'A senha não pode ser apenas espaços.';
+    return '';
+  }
+
+  /* ---------- Registo de auditoria (sem segredos) ---------- */
+  function loadAudit() {
+    try { var value = JSON.parse(storageGet(LS_AUDIT)); return Array.isArray(value) ? value : []; }
+    catch (error) { return []; }
+  }
+  function logEvent(type, detail) {
+    try {
+      var entries = loadAudit();
+      entries.push({
+        ts: Date.now(),
+        type: String(type || 'evento'),
+        user: state.currentUser ? (state.currentUser.username || state.currentUser.name || '') : '',
+        detail: String(detail || '').slice(0, 160)
+      });
+      if (entries.length > 200) entries = entries.slice(entries.length - 200);
+      storageSet(LS_AUDIT, JSON.stringify(entries));
+    } catch (error) { /* registo indisponível */ }
+    renderAudit();
+  }
+  function renderAudit() {
+    var list = $('auditList');
+    if (!list) return;
+    var entries = loadAudit().slice().reverse();
+    list.innerHTML = '';
+    if (!entries.length) {
+      var empty = document.createElement('li');
+      empty.className = 'audit-empty';
+      empty.textContent = 'Ainda não há eventos registados.';
+      list.appendChild(empty);
+      return;
+    }
+    entries.slice(0, 60).forEach(function (entry) {
+      var item = document.createElement('li');
+      var time = document.createElement('time');
+      time.textContent = fmtDate(entry.ts);
+      var type = document.createElement('span');
+      type.className = 'audit-type';
+      type.textContent = entry.type;
+      item.appendChild(time);
+      item.appendChild(type);
+      if (entry.user) {
+        var user = document.createElement('span');
+        user.className = 'audit-user';
+        user.textContent = '@' + entry.user;
+        item.appendChild(user);
+      }
+      if (entry.detail) {
+        var detail = document.createElement('span');
+        detail.textContent = entry.detail;
+        item.appendChild(detail);
+      }
+      list.appendChild(item);
+    });
+  }
+
+  /* ---------- Proteção contra força bruta ---------- */
+  function loadAttempts() {
+    try { var value = JSON.parse(storageGet(LS_ATTEMPTS)); return value && typeof value === 'object' ? value : { count: 0, lockedUntil: 0 }; }
+    catch (error) { return { count: 0, lockedUntil: 0 }; }
+  }
+  function saveAttempts(attempts) { storageSet(LS_ATTEMPTS, JSON.stringify(attempts)); }
+  function loginLockRemaining() {
+    var attempts = loadAttempts();
+    var remaining = (attempts.lockedUntil || 0) - Date.now();
+    return remaining > 0 ? remaining : 0;
+  }
+  function registerFailedLogin() {
+    var attempts = loadAttempts();
+    attempts.count = (attempts.count || 0) + 1;
+    if (attempts.count >= MAX_LOGIN_ATTEMPTS) {
+      var exponent = Math.min(attempts.count - MAX_LOGIN_ATTEMPTS, 4);
+      attempts.lockedUntil = Date.now() + 60000 * Math.pow(2, exponent);
+    }
+    saveAttempts(attempts);
+  }
+  function clearFailedLogins() { saveAttempts({ count: 0, lockedUntil: 0 }); }
+
   /* ---------- Dados iniciais, sem apagar dados existentes ---------- */
   function seed() {
     var seeded = storageGet(SEED_VERSION);
@@ -256,8 +412,8 @@
       var goenhaId = uid();
       var folderId = uid();
       state.users = [{
-        id: goenhaId, username: 'Goenha', password: '0123', name: 'Goenha',
-        role: 'tecnico', access: 'completo', createdAt: Date.now()
+        id: goenhaId, username: 'Goenha', password: SEED_PASSWORD_HASH, name: 'Goenha',
+        role: 'tecnico', access: 'completo', createdAt: Date.now(), mustChangePassword: true
       }];
       state.folders = [{ id: folderId, name: 'Documentos', ownerId: goenhaId, createdAt: Date.now() }];
       state.files = SEED_DOCUMENTS.map(function (document, index) {
@@ -288,7 +444,7 @@
     if (!state.users.some(function (user) { return user.role === 'tecnico'; })) {
       var id = uid();
       var folderId = uid();
-      state.users.push({ id: id, username: 'Goenha', password: '0123', name: 'Goenha', role: 'tecnico', access: 'completo', createdAt: Date.now() });
+      state.users.push({ id: id, username: 'Goenha', password: SEED_PASSWORD_HASH, name: 'Goenha', role: 'tecnico', access: 'completo', createdAt: Date.now(), mustChangePassword: true });
       state.folders.push({ id: folderId, name: 'Documentos', ownerId: id, createdAt: Date.now() });
     }
   }
@@ -343,11 +499,49 @@
   }
 
   /* ---------- Sessão e permissões ---------- */
-  function saveSession() { if (state.currentUser) storageSet(LS_SESSION, state.currentUser.id); }
+  var idleTimer = null;
+  function saveSession() {
+    if (!state.currentUser) return;
+    var now = Date.now();
+    storageSet(LS_SESSION, JSON.stringify({
+      userId: state.currentUser.id,
+      token: randomSalt(),
+      issuedAt: now,
+      expiresAt: now + SESSION_TTL,
+      lastActivity: now
+    }));
+    armIdleTimer();
+  }
   function loadSession() {
-    var id = storageGet(LS_SESSION);
-    if (!id) return null;
-    return state.users.find(function (user) { return user.id === id; }) || null;
+    var raw = storageGet(LS_SESSION);
+    if (!raw) return null;
+    var session = null;
+    try { session = JSON.parse(raw); } catch (error) { session = null; }
+    // Compatibilidade: sessões antigas guardavam apenas o id do utilizador.
+    if (typeof session === 'string') session = { userId: session, issuedAt: Date.now(), expiresAt: Date.now() + SESSION_TTL, lastActivity: Date.now() };
+    if (!session || !session.userId) return null;
+    if (session.expiresAt && Date.now() > session.expiresAt) { storageRemove(LS_SESSION); return null; }
+    if (session.lastActivity && Date.now() - session.lastActivity > IDLE_TTL) { storageRemove(LS_SESSION); return null; }
+    return state.users.find(function (user) { return user.id === session.userId; }) || null;
+  }
+  function touchSession() {
+    var raw = storageGet(LS_SESSION);
+    if (!raw) return;
+    try {
+      var session = JSON.parse(raw);
+      if (!session || typeof session !== 'object') return;
+      session.lastActivity = Date.now();
+      storageSet(LS_SESSION, JSON.stringify(session));
+    } catch (error) { /* sessão indisponível */ }
+  }
+  function armIdleTimer() {
+    if (idleTimer) clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () {
+      if (state.currentUser) {
+        logEvent('sessao_expirada', 'Sessão terminada por inatividade.');
+        showLanding('A sua sessão terminou por inatividade. Entre novamente para continuar.');
+      }
+    }, IDLE_TTL);
   }
   function isTecnico() { return !!(state.currentUser && state.currentUser.role === 'tecnico'); }
   function canAdd() {
@@ -410,11 +604,13 @@
     state.pendingFiles = [];
     resetSortState();
     storageRemove(LS_SESSION);
+    if (idleTimer) clearTimeout(idleTimer);
     closeModal();
     closePreview();
     closeSidebar();
     clearAppData();
     $('appView').classList.add('hidden');
+    $('landingView').classList.add('hidden');
     $('loginView').classList.remove('hidden');
     $('loginForm').reset();
     clearTimeout(toastTimer);
@@ -424,28 +620,83 @@
     $('loginNotice').classList.toggle('hidden', !message);
     $('loginUsername').focus();
   }
-  function logout() { showLogin('Sessão terminada. Introduza as suas credenciais para entrar novamente.'); }
+  function showLanding(message) {
+    searchDebounced.cancel();
+    state.currentUser = null;
+    state.view = 'profile';
+    state.activeFolderId = null;
+    state.selectedFileId = null;
+    state.pendingFiles = [];
+    resetSortState();
+    storageRemove(LS_SESSION);
+    if (idleTimer) clearTimeout(idleTimer);
+    closeModal();
+    closePreview();
+    closeSidebar();
+    clearAppData();
+    $('appView').classList.add('hidden');
+    $('loginView').classList.add('hidden');
+    $('landingView').classList.remove('hidden');
+    clearTimeout(toastTimer);
+    $('toast').classList.add('hidden');
+    if (message) toast(message, 'info');
+    window.scrollTo(0, 0);
+  }
+  function logout() {
+    logEvent('logout', 'Sessão terminada pelo utilizador.');
+    showLanding('Sessão terminada. Obrigado e até já!');
+  }
   function doLogin(event) {
     event.preventDefault();
     var username = $('loginUsername').value.trim();
     var password = $('loginPassword').value;
     var error = $('loginError');
-    var user = state.users.find(function (item) { return String(item.username).toLowerCase() === username.toLowerCase(); });
-    if (!user || user.password !== password) {
-      error.textContent = 'Utilizador ou senha incorretos. Verifique os dados e tente novamente.';
+    var submitBtn = $('loginSubmitBtn');
+    var lockRemaining = loginLockRemaining();
+    if (lockRemaining > 0) {
+      var seconds = Math.ceil(lockRemaining / 1000);
+      error.textContent = 'Demasiadas tentativas falhadas. Tente novamente em ' + seconds + ' segundos.';
       error.classList.remove('hidden');
-      $('loginPassword').focus();
       return;
     }
-    state.currentUser = user;
-    saveSession();
-    $('loginView').classList.add('hidden');
-    $('appView').classList.remove('hidden');
-    error.classList.add('hidden');
-    $('loginNotice').classList.add('hidden');
-    $('loginPassword').value = '';
-    initApp();
-    toast('Bem-vindo(a), ' + (user.name || user.username) + '!', 'success');
+    if (submitBtn) submitBtn.disabled = true;
+    migratePlaintextPasswords().then(function () {
+      var user = state.users.find(function (item) { return String(item.username).toLowerCase() === username.toLowerCase(); });
+      if (!user) {
+        // Mesmo caminho de verificação para não revelar se o utilizador existe.
+        return verifyPassword(password, SEED_PASSWORD_HASH).then(function () { return null; });
+      }
+      return verifyPassword(password, user.password).then(function (ok) { return ok ? user : null; });
+    }).then(function (user) {
+      if (submitBtn) submitBtn.disabled = false;
+      if (!user) {
+        registerFailedLogin();
+        logEvent('login_falha', 'Tentativa de login sem sucesso.');
+        var remaining = loginLockRemaining();
+        error.textContent = remaining > 0
+          ? 'Utilizador ou senha incorretos. Conta bloqueada por ' + Math.ceil(remaining / 1000) + ' segundos.'
+          : 'Utilizador ou senha incorretos. Verifique os dados e tente novamente.';
+        error.classList.remove('hidden');
+        $('loginPassword').focus();
+        return;
+      }
+      clearFailedLogins();
+      state.currentUser = user;
+      saveSession();
+      logEvent('login_sucesso', 'Login efetuado.');
+      $('loginView').classList.add('hidden');
+      $('landingView').classList.add('hidden');
+      $('appView').classList.remove('hidden');
+      error.classList.add('hidden');
+      $('loginNotice').classList.add('hidden');
+      $('loginPassword').value = '';
+      initApp();
+      toast('Bem-vindo(a), ' + (user.name || user.username) + '!', 'success');
+    }).catch(function () {
+      if (submitBtn) submitBtn.disabled = false;
+      error.textContent = 'Não foi possível verificar as credenciais. Tente novamente.';
+      error.classList.remove('hidden');
+    });
   }
 
   /* ---------- Navegação e interface ---------- */
@@ -459,6 +710,9 @@
     syncSortControls();
     renderSidebar();
     renderUsers();
+    renderAudit();
+    var banner = $('securityBanner');
+    if (banner) banner.classList.toggle('hidden', !state.currentUser.mustChangePassword);
     showView('profile');
     renderFolders();
     renderFiles();
@@ -807,23 +1061,33 @@
               toast(isEdit ? 'Preencha nome e utilizador.' : 'Preencha nome, utilizador e senha.', 'error');
               return;
             }
+            var policyError = passwordPolicyError(password, isEdit);
+            if (policyError) { toast(policyError, 'error'); return; }
             var duplicate = state.users.find(function (item) { return item.username.toLowerCase() === username.toLowerCase() && (!user || item.id !== user.id); });
             if (duplicate) { toast('Esse nome de utilizador já existe.', 'error'); return; }
             var editingCurrentUser = !!(user && state.currentUser && user.id === state.currentUser.id);
-            if (isEdit) {
-              user.name = name; user.username = username;
-              if (password) user.password = password;
-              user.role = role; user.access = access;
-              if (editingCurrentUser) state.currentUser = user;
-            } else {
-              var newUser = { id: uid(), name: name, username: username, password: password, role: role, access: access, createdAt: Date.now() };
-              state.users.push(newUser);
-              state.folders.push({ id: uid(), name: 'Documentos', ownerId: newUser.id, createdAt: Date.now() });
+            function finish(hashedPassword) {
+              if (isEdit) {
+                user.name = name; user.username = username;
+                if (hashedPassword) { user.password = hashedPassword; user.mustChangePassword = false; }
+                user.role = role; user.access = access;
+                if (editingCurrentUser) state.currentUser = user;
+                logEvent('utilizador_editado', 'Utilizador ' + username + ' atualizado.');
+              } else {
+                var newUser = { id: uid(), name: name, username: username, password: hashedPassword, role: role, access: access, createdAt: Date.now() };
+                state.users.push(newUser);
+                state.folders.push({ id: uid(), name: 'Documentos', ownerId: newUser.id, createdAt: Date.now() });
+                logEvent('utilizador_criado', 'Utilizador ' + username + ' criado.');
+              }
+              saveUsers(); saveFolders(); closeModal();
+              renderSidebar(); renderUsers(); renderFolders(); renderFiles(); renderStorage();
+              if (editingCurrentUser && !isTecnico()) showView('profile');
+              var banner = $('securityBanner');
+              if (banner) banner.classList.toggle('hidden', !state.currentUser.mustChangePassword);
+              toast(isEdit ? 'Utilizador atualizado.' : 'Utilizador criado.', 'success');
             }
-            saveUsers(); saveFolders(); closeModal();
-            renderSidebar(); renderUsers(); renderFolders(); renderFiles(); renderStorage();
-            if (editingCurrentUser && !isTecnico()) showView('profile');
-            toast(isEdit ? 'Utilizador atualizado.' : 'Utilizador criado.', 'success');
+            if (password) hashPassword(password).then(finish).catch(function () { toast('Não foi possível proteger a senha. Tente novamente.', 'error'); });
+            else finish(null);
         } }
       ]);
     var roleSelect = $('user_role');
@@ -848,6 +1112,7 @@
           state.files = state.files.filter(function (file) { return folderIds.indexOf(file.folderId) < 0; });
           removed.forEach(function (file) { if (file.source === 'blob') idbDelete(file.id).catch(function () {}); });
           saveUsers(); saveFolders(); saveFiles(); closeModal();
+          logEvent('utilizador_removido', 'Utilizador ' + (user.username || user.name || '') + ' removido.');
           renderUsers(); renderSidebar(); renderFolders(); renderFiles(); renderStorage();
           toast('Utilizador removido.', 'success');
       } }
@@ -923,10 +1188,40 @@
   }
 
   /* ---------- Carregar ficheiros ---------- */
+  function sanitizeFileName(name) {
+    var clean = String(name || 'ficheiro').replace(/[\\/]+/g, '_').replace(/[^\S]+/g, ' ').trim();
+    clean = clean.replace(/^[\s.]+/, '').replace(/[\x00-\x1f\x7f<>]/g, '');
+    if (!clean) clean = 'ficheiro';
+    if (clean.length > 200) {
+      var dot = clean.lastIndexOf('.');
+      var ext = dot > 0 ? clean.slice(dot) : '';
+      clean = clean.slice(0, Math.max(1, 200 - ext.length)) + ext;
+    }
+    return clean;
+  }
+  function validateUpload(file) {
+    if (!file) return 'Ficheiro inválido.';
+    if (file.size > MAX_FILE_SIZE) return '“' + file.name + '” excede o limite de ' + fmtSize(MAX_FILE_SIZE) + '.';
+    var extension = (String(file.name).split('.').pop() || '').toLowerCase();
+    if (BLOCKED_EXTENSIONS.indexOf(extension) >= 0) return '“' + file.name + '” não é permitido por segurança.';
+    return '';
+  }
   function handleFiles(fileList) {
     var files = Array.prototype.slice.call(fileList || []);
     if (!files.length) return;
     if (!canAdd()) { toast('Não tem permissão para adicionar ficheiros.', 'error'); return; }
+    var rejected = [];
+    files = files.filter(function (file) {
+      var error = validateUpload(file);
+      if (error) { rejected.push(error); return false; }
+      try { file.name = sanitizeFileName(file.name); } catch (e) { /* nome só de leitura */ }
+      return true;
+    });
+    if (rejected.length) {
+      toast(rejected[0] + (rejected.length > 1 ? ' (+' + (rejected.length - 1) + ' rejeitado(s))' : ''), 'error');
+      logEvent('upload_rejeitado', rejected.length + ' ficheiro(s) rejeitado(s) na validação.');
+    }
+    if (!files.length) return;
     var folders = getSortedFolders();
     var folderId = state.activeFolderId;
     if (folderId && !folders.some(function (folder) { return folder.id === folderId; })) folderId = null;
@@ -1488,7 +1783,41 @@
   /* ---------- Eventos ---------- */
   function bindEvents() {
     bindInteractionEffects();
+    bindHeroParallax();
     $('loginForm').addEventListener('submit', doLogin);
+    ['enterBtn', 'heroEnterBtn', 'ctaEnterBtn'].forEach(function (id) {
+      var element = $(id);
+      if (element) element.addEventListener('click', function () { showLogin(''); });
+    });
+    var backBtn = $('backToLandingBtn');
+    if (backBtn) backBtn.addEventListener('click', function () { showLanding(''); });
+    var passwordToggle = $('loginPasswordToggle');
+    if (passwordToggle) passwordToggle.addEventListener('click', function () {
+      var input = $('loginPassword');
+      var show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      passwordToggle.setAttribute('aria-pressed', show ? 'true' : 'false');
+      passwordToggle.setAttribute('aria-label', show ? 'Ocultar senha' : 'Mostrar senha');
+      passwordToggle.title = show ? 'Ocultar senha' : 'Mostrar senha';
+      passwordToggle.innerHTML = icon(show ? 'eye-off' : 'eye');
+      input.focus();
+    });
+    var bannerDismiss = $('bannerDismiss');
+    if (bannerDismiss) bannerDismiss.addEventListener('click', function () {
+      var banner = $('securityBanner');
+      if (banner) banner.classList.add('hidden');
+    });
+    var auditClear = $('auditClearBtn');
+    if (auditClear) auditClear.addEventListener('click', function () {
+      if (!isTecnico()) { toast('Só o perfil técnico pode limpar o registo.', 'error'); return; }
+      storageSet(LS_AUDIT, JSON.stringify([]));
+      renderAudit();
+      logEvent('auditoria_limpa', 'Registo de segurança limpo pelo perfil técnico.');
+      toast('Registo de segurança limpo.', 'info');
+    });
+    ['pointerdown', 'keydown', 'touchstart'].forEach(function (eventName) {
+      document.addEventListener(eventName, function () { if (state.currentUser) touchSession(); }, { passive: true });
+    });
     $('themeToggleBtn').addEventListener('click', toggleTheme);
     $('logoutBtn').addEventListener('click', logout);
     $('navProfile').addEventListener('click', function () { showView('profile'); });
@@ -1549,21 +1878,43 @@
     });
   }
 
+  /* ---------- Parallax leve da maquete (respeita reduced-motion) ---------- */
+  function bindHeroParallax() {
+    var mock = $('heroMock');
+    if (!mock) return;
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var stage = mock.closest('.hero-stage');
+    if (!stage) return;
+    stage.addEventListener('pointermove', function (event) {
+      var rect = stage.getBoundingClientRect();
+      var x = (event.clientX - rect.left) / rect.width - 0.5;
+      var y = (event.clientY - rect.top) / rect.height - 0.5;
+      mock.style.transform = 'rotateX(' + (9 - y * 5) + 'deg) rotateY(' + (-4 + x * 5) + 'deg)';
+    });
+    stage.addEventListener('pointerleave', function () { mock.style.transform = ''; });
+  }
+
   /* ---------- Arranque ---------- */
   document.addEventListener('DOMContentLoaded', function () {
     initTheme();
     seed();
     bindEvents();
+    var year = $('yearNow');
+    if (year) year.textContent = String(new Date().getFullYear());
     openDB().catch(function () { /* Se o IndexedDB estiver indisponível, o upload mostrará uma mensagem. */ });
-    var session = loadSession();
-    if (session) {
-      state.currentUser = session;
-      $('loginView').classList.add('hidden');
-      $('appView').classList.remove('hidden');
-      initApp();
-    } else {
-      storageRemove(LS_SESSION);
-      showLogin('');
-    }
+    migratePlaintextPasswords().then(function () {
+      var session = loadSession();
+      if (session) {
+        state.currentUser = session;
+        $('landingView').classList.add('hidden');
+        $('loginView').classList.add('hidden');
+        $('appView').classList.remove('hidden');
+        initApp();
+        armIdleTimer();
+      } else {
+        storageRemove(LS_SESSION);
+        showLanding('');
+      }
+    });
   });
 })();

@@ -3,15 +3,43 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#e8e4d9">
-  <meta name="description" content="Repositório de Adérito Mazive — o seu espaço profissional para organizar pastas e documentos.">
-  <title>Repositório de Adérito Mazive</title>
+  <meta name="theme-color" content="#1e1e24">
+  <meta name="description" content="Armazém de Trabalhos — plataforma premium para organizar pastas e documentos com perfis de acesso, pré-visualização, downloads e gestão de utilizadores.">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="https://armazem-de-trabalhos.vercel.app/">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="pt_PT">
+  <meta property="og:site_name" content="Armazém de Trabalhos">
+  <meta property="og:title" content="Armazém de Trabalhos — Os seus documentos, organizados e sempre à mão">
+  <meta property="og:description" content="Organize pastas e documentos com perfis de acesso, pré-visualização, downloads em ZIP e gestão de utilizadores.">
+  <meta property="og:url" content="https://armazem-de-trabalhos.vercel.app/">
+  <meta property="og:image" content="https://armazem-de-trabalhos.vercel.app/assets/logo.svg">
+  <meta name="twitter:card" content="summary">
+  <meta name="twitter:title" content="Armazém de Trabalhos — Organize pastas e documentos">
+  <meta name="twitter:description" content="Plataforma premium para organizar pastas e documentos com perfis de acesso e gestão de utilizadores.">
+  <title>Armazém de Trabalhos — Organize pastas e documentos</title>
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="preload" as="style" href="css/style.css">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
   <link rel="stylesheet" href="css/premium.css">
+  <link rel="stylesheet" href="css/transformacao.css">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebApplication",
+    "name": "Armazém de Trabalhos",
+    "url": "https://armazem-de-trabalhos.vercel.app/",
+    "applicationCategory": "BusinessApplication",
+    "operatingSystem": "Web",
+    "inLanguage": "pt",
+    "description": "Plataforma para organizar pastas e documentos com perfis de acesso, pré-visualização, downloads e gestão de utilizadores.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MZN" }
+  }
+  </script>
 </head>
 <body>
+  <a class="skip-link" href="#conteudo">Saltar para o conteúdo</a>
 
   <!-- Ícones vetoriais locais: não dependem de serviços externos. -->
   <svg class="svg-sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -25,6 +53,7 @@
     <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="i-eye-off" viewBox="0 0 24 24"><path d="M9.9 4.24A9.5 9.5 0 0 1 12 4c6.5 0 10 8 10 8a13.2 13.2 0 0 1-1.67 2.68M6.61 6.61A13.5 13.5 0 0 0 2 12s3.5 8 10 8a9.7 9.7 0 0 0 5.39-1.61"/><path d="m2 2 20 20"/><path d="M9.88 9.88a3 3 0 1 0 4.24 4.24"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v12m0 0 5-5m-5 5-5-5"/><path d="M20 15v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-4"/></symbol>
     <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 14h10l1-14M10 11v6M14 11v6"/></symbol>
     <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></symbol>
@@ -40,11 +69,224 @@
     <symbol id="i-login" viewBox="0 0 24 24"><path d="M10 17l5-5-5-5M15 12H3"/><path d="M14 3h5a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-5"/></symbol>
     <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.66 6.34l1.41-1.41"/></symbol>
     <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3 7 7 0 0 0 21 12.8Z"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-zap" viewBox="0 0 24 24"><path d="M13 2 4 14h6l-1 8 9-12h-6l1-8Z"/></symbol>
+    <symbol id="i-key" viewBox="0 0 24 24"><circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M17 4l3 3M14 7l3 3"/></symbol>
   </svg>
 
+  <!-- ============ PÁGINA PÚBLICA (LANDING) ============ -->
+  <div id="landingView" class="landing">
+    <header class="landing-header">
+      <div class="brand">
+        <picture>
+          <source srcset="assets/logo.avif" type="image/avif">
+          <source srcset="assets/logo.webp" type="image/webp">
+          <img src="assets/logo.svg" alt="Logótipo do Armazém de Trabalhos" width="40" height="40" decoding="async" fetchpriority="high">
+        </picture>
+        <span><strong>Armazém</strong><small> de Trabalhos</small></span>
+      </div>
+      <nav class="landing-nav" aria-label="Navegação da página inicial">
+        <a href="#recursos">Recursos</a>
+        <a href="#beneficios">Benefícios</a>
+        <a href="#seguranca">Segurança</a>
+        <a href="#como-funciona">Como funciona</a>
+        <button type="button" class="btn btn-primary" id="enterBtn">
+          <svg class="icon" aria-hidden="true"><use href="#i-login"></use></svg>
+          <span>Entrar</span>
+        </button>
+      </nav>
+    </header>
+
+    <main id="conteudo">
+      <section class="hero" aria-labelledby="heroTitle">
+        <div class="hero-inner">
+          <span class="hero-badge"><span class="dot" aria-hidden="true"></span> O seu espaço de trabalho digital</span>
+          <h1 id="heroTitle">Os seus trabalhos, <span class="grad">organizados e sempre à mão.</span></h1>
+          <p class="hero-sub">Crie pastas, carregue documentos e aceda ao que precisa em segundos — no computador, tablet ou telemóvel, com perfis de acesso e gestão de utilizadores.</p>
+          <div class="hero-ctas">
+            <button type="button" class="btn btn-primary" id="heroEnterBtn">
+              <svg class="icon" aria-hidden="true"><use href="#i-login"></use></svg>
+              <span>Entrar na plataforma</span>
+            </button>
+            <a class="btn btn-secondary" href="#recursos">
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg>
+              <span>Conhecer os recursos</span>
+            </a>
+          </div>
+          <div class="hero-trust">
+            <span><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg> Acesso protegido por perfil</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg> Senhas com hash e sessão com expiração</span>
+            <span><svg class="icon" aria-hidden="true"><use href="#i-zap"></use></svg> Rápido em qualquer dispositivo</span>
+          </div>
+        </div>
+
+        <div class="hero-stage" aria-hidden="true">
+          <div class="hero-mock" id="heroMock">
+            <div class="hero-mock-bar"><i></i><i></i><i></i></div>
+            <div class="hero-mock-body">
+              <div class="hero-mock-side"><b class="on"></b><b></b><b></b><b></b></div>
+              <div class="hero-mock-main">
+                <div class="hero-mock-row">
+                  <div class="hero-mock-card"><strong>11</strong><span>ficheiros</span></div>
+                  <div class="hero-mock-card"><strong>3</strong><span>pastas</span></div>
+                  <div class="hero-mock-card"><strong>8,4 MB</strong><span>armazenamento</span></div>
+                </div>
+                <div class="hero-mock-line w80"></div>
+                <div class="hero-mock-line w60"></div>
+                <div class="hero-mock-line w40"></div>
+              </div>
+            </div>
+            <span class="hero-float f1"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg> Carregar ficheiro</span>
+            <span class="hero-float f2"><svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg> Download em ZIP</span>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section" id="recursos" aria-labelledby="recursosTitle">
+        <div class="landing-wrap">
+          <span class="landing-kicker">Recursos principais</span>
+          <h2 class="landing-title" id="recursosTitle">Tudo o que precisa para organizar os seus documentos</h2>
+          <p class="landing-lead">Uma plataforma completa e simples, desenhada para o dia a dia — sem complicação, sem excesso.</p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg></span>
+              <h3>Pastas e ficheiros organizados</h3>
+              <p>Crie pastas por tema, ordene alfabeticamente ou por data e encontre qualquer documento com pesquisa instantânea.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg></span>
+              <h3>Pré-visualização imediata</h3>
+              <p>Veja PDFs, imagens, texto, áudio e vídeo sem sair da plataforma. Descarregue ficheiros ou pastas completas em ZIP.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-users"></use></svg></span>
+              <h3>Perfis e níveis de acesso</h3>
+              <p>Perfis de técnico e simples, com níveis de leitura, leitura e escrita ou completo — cada utilizador só vê o seu espaço.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg></span>
+              <h3>Carregamento simples</h3>
+              <p>Adicione ficheiros por botão ou arrastar-e-largar, com validação de tipo e tamanho antes de guardar.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg></span>
+              <h3>Pesquisa eficiente</h3>
+              <p>Pesquise pelo nome do ficheiro com sugestões automáticas e resultados instantâneos, mesmo em listas longas.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+              <h3>Segurança e auditoria</h3>
+              <p>Senhas protegidas com hash, proteção contra força bruta, sessão com expiração e registo de eventos de segurança.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section" id="beneficios" aria-labelledby="beneficiosTitle">
+        <div class="landing-wrap benefits">
+          <div>
+            <span class="landing-kicker">Benefícios</span>
+            <h2 class="landing-title" id="beneficiosTitle">Menos tempo a procurar, mais tempo a trabalhar</h2>
+            <p class="landing-lead">O Armazém de Trabalhos foi desenhado para reduzir desistências e esforço: navegação intuitiva, feedback visual imediato e uma experiência consistente em qualquer ecrã.</p>
+            <ul class="benefits-list">
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><div><strong>Organização sem complicação</strong><span>Pastas, ordenação e pesquisa pensadas para serem usadas sem formação.</span></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><div><strong>Confiança em cada ação</strong><span>Confirmações antes de apagar, mensagens claras e estados de carregamento elegantes.</span></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><div><strong>Acessível para todos</strong><span>Navegação por teclado, contraste adequado e respeito por prefers-reduced-motion.</span></div></li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg><div><strong>Funciona em qualquer dispositivo</strong><span>Interface responsiva para computador, tablet e telemóvel, com modo claro e escuro.</span></div></li>
+            </ul>
+          </div>
+          <div class="benefits-visual">
+            <h3>Um espaço simples, seguro e feito para o seu dia a dia</h3>
+            <ul>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Pastas e ficheiros sempre organizados</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Pré-visualização e download simples</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Acesso protegido por perfil</li>
+              <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Gestão de utilizadores pelo técnico</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section" id="seguranca" aria-labelledby="segurancaTitle">
+        <div class="landing-wrap">
+          <span class="landing-kicker">Segurança</span>
+          <h2 class="landing-title" id="segurancaTitle">Proteção pensada para os seus documentos</h2>
+          <p class="landing-lead">Aplicamos boas práticas de segurança alinhadas com o OWASP: senhas nunca guardadas em texto simples, controlos de acesso por perfil verificados em cada operação e cabeçalhos de segurança ativos.</p>
+          <div class="feature-grid">
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-key"></use></svg></span>
+              <h3>Senhas com hash</h3>
+              <p>As senhas são guardadas como resumos criptográficos com sal individual — nunca em texto simples.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg></span>
+              <h3>Anti força bruta</h3>
+              <p>Tentativas de login falhadas são limitadas com bloqueios temporários progressivos.</p>
+            </article>
+            <article class="feature-card">
+              <span class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg></span>
+              <h3>Controlo de acesso</h3>
+              <p>Cada operação verifica as permissões do perfil atual. Perfis simples nunca apagam nem veem outros utilizadores.</p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section" id="como-funciona" aria-labelledby="comoTitle">
+        <div class="landing-wrap">
+          <span class="landing-kicker">Como funciona</span>
+          <h2 class="landing-title" id="comoTitle">Comece em três passos</h2>
+          <div class="steps">
+            <article class="step-card"><b>1</b><h3>Entre com o seu perfil</h3><p>Use o nome de utilizador e a senha criados pelo técnico para aceder ao seu espaço.</p></article>
+            <article class="step-card"><b>2</b><h3>Organize em pastas</h3><p>Crie pastas por tema e carregue os seus ficheiros por botão ou arrastar-e-largar.</p></article>
+            <article class="step-card"><b>3</b><h3>Veja, pesquise e descarregue</h3><p>Pré-visualize documentos, pesquise pelo nome e descarregue ficheiros ou pastas em ZIP.</p></article>
+          </div>
+        </div>
+      </section>
+
+      <section class="landing-section" aria-labelledby="ctaTitle">
+        <div class="landing-wrap">
+          <div class="cta-band">
+            <h2 id="ctaTitle">Pronto para organizar os seus trabalhos?</h2>
+            <p>Entre na plataforma e aceda às suas pastas e documentos.</p>
+            <div class="hero-ctas">
+              <button type="button" class="btn btn-primary" id="ctaEnterBtn">
+                <svg class="icon" aria-hidden="true"><use href="#i-login"></use></svg>
+                <span>Entrar na plataforma</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <div class="landing-footer-inner">
+        <div class="brand">
+          <picture>
+            <source srcset="assets/logo.avif" type="image/avif">
+            <source srcset="assets/logo.webp" type="image/webp">
+            <img src="assets/logo.svg" alt="" width="32" height="32" loading="lazy" decoding="async">
+          </picture>
+          <span><strong>Armazém</strong><small> de Trabalhos</small></span>
+        </div>
+        <nav aria-label="Ligações legais">
+          <a href="privacidade.html">Política de Privacidade</a>
+          <a href="termos.html">Termos e Condições</a>
+          <a href="cookies.html">Política de Cookies</a>
+          <a href="protecao-dados.html">Proteção de Dados</a>
+          <a href="direitos-autor.html">Direitos de Autor</a>
+          <a href="contactos.html">Contactos</a>
+        </nav>
+        <p>© <span id="yearNow">2026</span> Armazém de Trabalhos. Todos os direitos reservados.</p>
+        <p class="footer-credit">Concepção e direcção criativa da transformação visual: ChatGPT.</p>
+      </div>
+    </footer>
+  </div>
+
   <!-- ============ LOGIN ============ -->
-  <div id="loginView" class="login-view">
-    <section class="login-showcase" aria-label="Repositório de Adérito Mazive">
+  <div id="loginView" class="login-view hidden">
+    <section class="login-showcase" aria-label="Armazém de Trabalhos">
       <div class="login-showcase-inner">
         <div class="brand brand-light">
           <picture>
@@ -52,11 +294,11 @@
             <source srcset="assets/logo.webp" type="image/webp">
             <img src="assets/logo.svg" alt="" width="44" height="44" decoding="async" fetchpriority="high">
           </picture>
-          <span><strong>Repositório</strong><small> de Adérito Mazive</small></span>
+          <span><strong>Armazém</strong><small> de Trabalhos</small></span>
         </div>
         <div class="showcase-copy">
           <span class="eyebrow eyebrow-light">O SEU ESPAÇO DE TRABALHO</span>
-          <h1>Os seus trabalhos,<br>organizados e sempre à mão.</h1>
+          <h2 class="showcase-title">Os seus trabalhos,<br>organizados e sempre à mão.</h2>
           <p>Crie pastas, carregue documentos e aceda ao que precisa, no computador, tablet ou telemóvel.</p>
           <ul class="feature-list">
             <li><svg class="icon" aria-hidden="true"><use href="#i-check"></use></svg> Pastas e ficheiros sempre organizados</li>
@@ -79,7 +321,7 @@
             <source srcset="assets/logo.webp" type="image/webp">
             <img src="assets/logo.svg" alt="" width="40" height="40" loading="lazy" decoding="async">
           </picture>
-          <strong>Repositório de Adérito Mazive</strong>
+          <strong>Armazém de Trabalhos</strong>
         </div>
         <div class="login-heading">
           <span class="eyebrow">BEM-VINDO DE VOLTA</span>
@@ -89,25 +331,36 @@
         <form id="loginForm" class="login-form" autocomplete="off">
           <div class="form-field">
             <label for="loginUsername">Utilizador</label>
-            <input class="form-control" type="text" id="loginUsername" name="username" placeholder="O seu nome de utilizador" autocomplete="off" required>
+            <input class="form-control" type="text" id="loginUsername" name="username" placeholder="O seu nome de utilizador" autocomplete="username" autocapitalize="off" spellcheck="false" required>
           </div>
           <div class="form-field">
             <label for="loginPassword">Senha</label>
-            <input class="form-control" type="password" id="loginPassword" name="password" placeholder="Introduza a sua senha" autocomplete="off" required>
+            <div class="password-wrap">
+              <input class="form-control" type="password" id="loginPassword" name="password" placeholder="Introduza a sua senha" autocomplete="current-password" required>
+              <button type="button" class="password-toggle" id="loginPasswordToggle" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">
+                <svg class="icon" aria-hidden="true"><use href="#i-eye"></use></svg>
+              </button>
+            </div>
           </div>
           <p id="loginNotice" class="form-message form-message-info hidden" role="status"></p>
           <p id="loginError" class="form-message form-message-error hidden" role="alert"></p>
-          <button type="submit" class="btn btn-primary btn-lg btn-block" aria-label="Entrar" title="Entrar">
+          <button type="submit" class="btn btn-primary btn-lg btn-block" id="loginSubmitBtn" aria-label="Entrar" title="Entrar">
             <svg class="icon" aria-hidden="true"><use href="#i-login"></use></svg>
             <span class="sr-only">Entrar</span>
           </button>
         </form>
         <div class="login-security">
           <svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>
-          <span>A sua sessão é terminada quando sair do perfil.</span>
+          <span>A sua sessão expira automaticamente por inatividade e termina quando sair do perfil.</span>
         </div>
+        <p style="margin-top:16px;text-align:center">
+          <button type="button" class="btn btn-secondary btn-sm" id="backToLandingBtn" style="width:auto;min-width:0;padding:0 14px;font-size:12px">
+            <svg class="icon" aria-hidden="true"><use href="#i-chevron-right"></use></svg>
+            <span>Voltar à página inicial</span>
+          </button>
+        </p>
       </div>
-      <p class="login-footer">Repositório de Adérito Mazive · Organização sem complicação</p>
+      <p class="login-footer">Armazém de Trabalhos · Organização sem complicação</p>
     </main>
   </div>
 
@@ -122,7 +375,7 @@
             <source srcset="assets/logo.webp" type="image/webp">
             <img src="assets/logo.svg" alt="" width="42" height="42" loading="lazy" decoding="async">
           </picture>
-          <span><strong>Repositório</strong><small> de Adérito Mazive</small></span>
+          <span><strong>Armazém</strong><small> de Trabalhos</small></span>
         </div>
         <button type="button" class="icon-button sidebar-close" id="sidebarClose" aria-label="Fechar menu" title="Fechar menu">
           <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
@@ -189,7 +442,7 @@
           </button>
           <div>
             <p class="topbar-eyebrow">ESPAÇO DE TRABALHO</p>
-            <h1 id="topbarTitle">O meu perfil</h1>
+            <h2 id="topbarTitle">O meu perfil</h2>
           </div>
         </div>
         <div class="topbar-actions">
@@ -206,9 +459,19 @@
         </div>
       </header>
 
-      <main class="main-content">
+      <main class="main-content" id="conteudoApp">
         <!-- Vista: perfil e documentos -->
         <section id="profileView">
+          <div id="securityBanner" class="security-banner hidden" role="alert">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <div>
+              <strong>Segurança: altere a senha inicial</strong>
+              <span>Esta conta ainda usa a senha inicial de instalação. Edite o utilizador em <em>Utilizadores</em> e defina uma senha forte (mínimo 8 caracteres) para proteger a plataforma.</span>
+            </div>
+            <button type="button" class="icon-button" id="bannerDismiss" aria-label="Ignorar aviso" title="Ignorar aviso">
+              <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+            </button>
+          </div>
           <header class="page-header">
             <div>
               <span class="eyebrow">DOCUMENTOS</span>
@@ -316,6 +579,21 @@
                 <thead><tr><th scope="col">Utilizador</th><th scope="col">Tipo</th><th scope="col">Nível de acesso</th><th scope="col">Criado em</th><th scope="col">Ações</th></tr></thead>
                 <tbody id="usersTableBody"></tbody>
               </table>
+            </div>
+          </div>
+
+          <div class="table-card audit-card">
+            <div class="section-heading" style="padding:20px 20px 0">
+              <div><h3>Registo de segurança</h3><p>Eventos recentes de login e administração (sem senhas ou segredos).</p></div>
+              <div class="section-tools">
+                <button type="button" class="btn btn-secondary btn-sm" id="auditClearBtn" style="width:auto;min-width:0;padding:0 12px;font-size:12px">
+                  <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                  <span>Limpar registo</span>
+                </button>
+              </div>
+            </div>
+            <div style="padding:16px 20px 20px">
+              <ul id="auditList" class="audit-list" aria-live="polite"></ul>
             </div>
           </div>
         </section>

@@ -52,17 +52,29 @@ O técnico tem administração total e pode apagar ficheiros e pastas. Ao apagar
 ## Estrutura do repositório
 
 ```text
-├── index.html              # Interface, navegação e componentes
+├── index.html              # Landing pública, login, aplicação e SEO
+├── privacidade.html        # Política de Privacidade
+├── termos.html             # Termos e Condições de Utilização
+├── cookies.html            # Política de Cookies
+├── protecao-dados.html     # Política de Proteção de Dados
+├── direitos-autor.html     # Aviso sobre direitos de autor
+├── contactos.html          # Contactos e identificação do responsável
 ├── assets/
-│   └── logo.svg            # Identidade visual e favicon
+│   ├── logo.svg            # Identidade visual e favicon
+│   ├── logo.avif           # Logótipo otimizado
+│   └── logo.webp           # Logótipo otimizado
 ├── css/
 │   ├── style.css           # Sistema visual e componentes
 │   ├── responsive.css      # Adaptações para tablet e telemóvel
-│   └── premium.css         # Camada premium/elite e glassmorfismo
+│   ├── premium.css         # Camada premium/elite e glassmorfismo
+│   ├── transformacao.css   # Camada 3D: aurora, glass, clay, floating UI
+│   └── legal.css           # Estilo das páginas legais
 ├── js/
-│   └── app.js              # Autenticação, permissões e documentos
+│   └── app.js              # Autenticação, permissões, documentos e auditoria
 ├── arquivos/               # 11 PDFs iniciais
-├── vercel.json             # Configuração de publicação estática
+├── robots.txt              # Regras para motores de pesquisa
+├── sitemap.xml             # Mapa do site
+├── vercel.json             # Publicação estática + cabeçalhos de segurança
 └── README.md
 ```
 
@@ -70,7 +82,22 @@ Os PDFs originais foram mantidos na pasta `arquivos/` e continuam disponíveis a
 
 ## Conta técnica inicial
 
-O utilizador técnico **Goenha** é criado automaticamente na primeira execução com a senha inicial previamente definida. A senha não é apresentada no ecrã de login nem no formulário de edição. Depois de entrar, o técnico pode criar outros perfis em **Utilizadores**.
+O utilizador técnico **Goenha** é criado automaticamente na primeira execução. A senha inicial **não está guardada em texto simples**: o código contém apenas um resumo SHA-256 com sal (`sha256$sal$hash`). Depois de entrar, o técnico deve alterar a senha em **Utilizadores** — enquanto não o fizer, a aplicação mostra um aviso permanente no topo do perfil.
+
+## Segurança implementada
+
+- **Senhas com hash:** SHA-256 com sal individual por utilizador (`crypto.subtle`), com comparação em tempo constante. Senhas antigas guardadas em texto simples são migradas automaticamente no primeiro carregamento, mantendo as credenciais válidas.
+- **Proteção contra força bruta:** após 5 tentativas falhadas, o login é bloqueado com atraso progressivo (60 s a 16 min).
+- **Sessão com expiração:** validade máxima de 8 horas e termínio automático após 30 minutos de inatividade; a sessão guarda token aleatório, emissão, expiração e última atividade.
+- **Validação de uploads:** limite de 50 MB por ficheiro, bloqueio de extensões executáveis/ativas (`.exe`, `.html`, `.js`, `.php`, `.sh`, …) e sanitização de nomes (sem caminhos, caracteres de controlo ou `<>`).
+- **Registo de auditoria local:** eventos de login, falhas, criação/edição/remoção de utilizadores, eliminação de ficheiros e rejeições de upload — sem senhas nem segredos. O perfil técnico pode limpar o registo.
+- **XSS:** todos os dados de utilizador são escapados antes de entrar no DOM (`escapeHtml`).
+- **Cabeçalhos HTTP** (`vercel.json`): CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `X-Frame-Options`/`frame-ancestors`, COOP/CORP e `X-Robots-Tag` para `/arquivos/`.
+- **Páginas legais** publicadas e ligadas no rodapé, com `robots.txt` e `sitemap.xml`.
+
+### Limitações de segurança inerentes à arquitetura estática
+
+A aplicação não tem servidor: autenticação, permissões e armazenamento vivem no navegador. Por isso, **controlos de acesso e hashes não substituem verificação no servidor** — alguém com acesso ao dispositivo pode alterar `localStorage`. Para dados sensíveis ou uso multiusador real é necessário um backend com sessões assinadas, RBAC no servidor e armazenamento centralizado. Nenhum sistema é 100% seguro; a segurança é um processo contínuo.
 
 ## Armazenamento e dados
 
