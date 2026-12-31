@@ -86,7 +86,7 @@
     button.setAttribute('aria-pressed', dark ? 'true' : 'false');
     $('themeToggleLabel').textContent = label;
     var meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.setAttribute('content', dark ? '#101713' : '#17202a');
+    if (meta) meta.setAttribute('content', dark ? '#1e1e24' : '#e8e4d9');
   }
   function toggleTheme() {
     state.theme = state.theme === 'dark' ? 'light' : 'dark';

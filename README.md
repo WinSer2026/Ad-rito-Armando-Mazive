@@ -16,7 +16,7 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 - Download e pré-visualização de ficheiros guardados no navegador.
 - Gestão de utilizadores e níveis de acesso para o técnico.
 - Interface responsiva, com menu lateral em ecrãs pequenos.
-- Direção visual premium/elite: glassmorfismo contido, fundo com gradientes suaves, cartões organizados e tabelas quase opacas para legibilidade.
+- Direção visual premium/elite: Carvão (`#1e1e24`), Areia (`#e8e4d9`) e Verde Lima (`#ccff00`) apenas em destaques, com glassmorfismo contido e tabelas legíveis.
 - Interface minimalista com menos rótulos redundantes, metadados secundários nos detalhes e blocos responsivos.
 - Botões de ação apenas com ícones ou sinais, com `aria-label` e tooltip para acessibilidade e descoberta.
 - Estatísticas compactas na mesma linha, inclusive no telemóvel.
