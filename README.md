@@ -16,7 +16,8 @@ Aplicação web estática para organizar trabalhos, pastas e documentos com logi
 - Download e pré-visualização de ficheiros guardados no navegador.
 - Gestão de utilizadores e níveis de acesso para o técnico.
 - Interface responsiva, com menu lateral em ecrãs pequenos.
-- Direção visual premium: superfícies limpas, contraste graphite/verde profundo, detalhes dourados e tipografia editorial.
+- Direção visual premium/elite: glassmorfismo contido, fundo com gradientes suaves, cartões organizados e tabelas quase opacas para legibilidade.
+- Interface minimalista com menos rótulos redundantes, metadados secundários nos detalhes e blocos responsivos.
 - Botões de ação apenas com ícones ou sinais, com `aria-label` e tooltip para acessibilidade e descoberta.
 - Estatísticas compactas na mesma linha, inclusive no telemóvel.
 - Clique num ficheiro para revelar detalhes, metadados e ações compactas; o olho abre a pré-visualização.
@@ -56,7 +57,8 @@ O técnico tem administração total e pode apagar ficheiros e pastas. Ao apagar
 │   └── logo.svg            # Identidade visual e favicon
 ├── css/
 │   ├── style.css           # Sistema visual e componentes
-│   └── responsive.css      # Adaptações para tablet e telemóvel
+│   ├── responsive.css      # Adaptações para tablet e telemóvel
+│   └── premium.css         # Camada premium/elite e glassmorfismo
 ├── js/
 │   └── app.js              # Autenticação, permissões e documentos
 ├── arquivos/               # 11 PDFs iniciais

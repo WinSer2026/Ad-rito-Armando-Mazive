@@ -1,0 +1,261 @@
+/* ============================================================
+   Camada Premium / Elite
+   Glassmorfismo contido, hierarchia limpa e tabelas legíveis.
+   Carregada depois do tema base e do responsivo.
+   ============================================================ */
+
+:root {
+  --font: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --display-font: "Avenir Next", "Segoe UI", ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  --glass: rgba(255, 255, 255, .58);
+  --glass-strong: rgba(255, 255, 255, .84);
+  --panel: rgba(255, 255, 255, .80);
+  --card: rgba(255, 255, 255, .92);
+  --table-bg: rgba(255, 255, 255, .96);
+  --glass-border: rgba(255, 255, 255, .82);
+  --glass-shadow: 0 18px 50px rgba(23, 32, 42, .09);
+  --radius-lg: 24px;
+  --radius: 18px;
+  --radius-sm: 14px;
+}
+
+:root[data-theme="dark"] {
+  --glass: rgba(24, 33, 29, .62);
+  --glass-strong: rgba(24, 33, 29, .86);
+  --panel: rgba(24, 33, 29, .88);
+  --card: rgba(24, 33, 29, .94);
+  --table-bg: rgba(24, 33, 29, .96);
+  --glass-border: rgba(255, 255, 255, .12);
+  --glass-shadow: 0 18px 50px rgba(0, 0, 0, .28);
+}
+
+html { background: #eef3f0; }
+:root[data-theme="dark"] html { background: #0f1512; }
+body {
+  background:
+    radial-gradient(circle at 4% 0%, rgba(47, 107, 95, .13), transparent 32rem),
+    radial-gradient(circle at 96% 4%, rgba(177, 138, 82, .12), transparent 28rem),
+    linear-gradient(135deg, #f3f6f3 0%, #edf3ef 48%, #f7f5ef 100%);
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(circle at 4% 0%, rgba(47, 107, 95, .24), transparent 34rem),
+    radial-gradient(circle at 96% 4%, rgba(177, 138, 82, .12), transparent 30rem),
+    linear-gradient(135deg, #0d1411 0%, #111a16 52%, #151a17 100%);
+}
+.app-shell, .login-view, .login-panel { background: transparent; }
+
+/* O vidro fica nos painéis de navegação e nos blocos principais.
+   Tabelas e listas densas mantêm uma superfície quase opaca. */
+.sidebar, .topbar, .login-card, .modal, .preview-box, .stat-card, .content-section {
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.sidebar {
+  background: linear-gradient(180deg, rgba(23, 32, 42, .92), rgba(19, 26, 34, .82));
+  border-right: 1px solid rgba(255, 255, 255, .12);
+  box-shadow: 18px 0 50px rgba(23, 32, 42, .12);
+}
+:root[data-theme="dark"] .sidebar {
+  background: linear-gradient(180deg, rgba(16, 23, 19, .94), rgba(12, 18, 15, .86));
+  border-right-color: rgba(255, 255, 255, .08);
+}
+.topbar {
+  background: var(--glass-strong);
+  border-bottom-color: var(--glass-border);
+  box-shadow: 0 8px 30px rgba(23, 32, 42, .06);
+}
+:root[data-theme="dark"] .topbar {
+  background: var(--glass-strong);
+  border-bottom-color: var(--glass-border);
+  box-shadow: 0 8px 30px rgba(0, 0, 0, .16);
+}
+.login-card, .modal, .preview-box {
+  background: var(--glass-strong);
+  border-color: var(--glass-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme="dark"] .login-card,
+:root[data-theme="dark"] .modal,
+:root[data-theme="dark"] .preview-box {
+  background: var(--glass-strong);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.login-showcase::before { background: rgba(47, 107, 95, .22); }
+.login-showcase::after { background: rgba(177, 138, 82, .12); }
+
+/* Menos rótulos decorativos e mais espaço para o conteúdo. */
+.topbar-eyebrow, .eyebrow, .sidebar-section-heading small,
+.sidebar-logout-label, .storage-card small, .feature-list, .showcase-footer { display: none; }
+.login-security { margin-top: 18px; padding-top: 16px; }
+.login-footer { margin-top: 18px; }
+.showcase-copy > p { max-width: 420px; font-size: 15px; }
+.page-header { margin-bottom: 22px; }
+.page-header h2 { font-size: 30px; font-weight: 650; }
+.page-subtitle { font-size: 13px; }
+.header-actions { gap: 8px; }
+
+/* Resumo e blocos de trabalho. */
+.stats-grid { gap: 14px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--glass);
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme="dark"] .stat-card {
+  background: var(--glass);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.stat-card strong { font-size: 22px; }
+.content-section {
+  margin-bottom: 22px;
+  padding: 22px;
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--panel);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme="dark"] .content-section {
+  background: var(--panel);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+}
+.section-heading { margin-bottom: 16px; }
+.section-heading h3 { font-weight: 700; }
+.section-heading p { font-size: 11px; }
+.section-hint { font-size: 10px; }
+.folders-grid, .files-grid { gap: 14px; }
+
+/* Cartões com superfície estável para manter a leitura tranquila. */
+.folder-card:not(.active), .file-card:not(.is-selected) { background: var(--card); }
+:root[data-theme="dark"] .folder-card:not(.active),
+:root[data-theme="dark"] .file-card:not(.is-selected) { background: var(--card); }
+.folder-card, .file-card { border-color: var(--border); box-shadow: 0 8px 24px rgba(23, 32, 42, .05); }
+:root[data-theme="dark"] .folder-card,
+:root[data-theme="dark"] .file-card { box-shadow: 0 8px 24px rgba(0, 0, 0, .14); }
+.folder-card.active {
+  border-color: var(--primary);
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px rgba(47, 107, 95, .08), var(--shadow-sm);
+}
+.file-card.is-selected {
+  background: var(--card);
+  box-shadow: 0 0 0 2px rgba(244, 201, 93, .14), var(--shadow-md);
+}
+.folder-card:not(.active):hover, .file-card:not(.is-selected):hover { box-shadow: var(--shadow-md); }
+:root[data-theme="dark"] .folder-card:not(.active):hover,
+:root[data-theme="dark"] .file-card:not(.is-selected):hover { box-shadow: var(--shadow-md); }
+:root[data-theme="dark"] .file-card.is-selected {
+  background: var(--card);
+  box-shadow: 0 0 0 2px rgba(244, 201, 93, .18), var(--shadow-md);
+}
+:root[data-theme="dark"] .folder-card.active {
+  background: var(--primary-soft);
+  box-shadow: 0 0 0 3px rgba(120, 173, 150, .14), var(--shadow-md);
+}
+.file-meta { margin-top: 4px; font-size: 10px; }
+.file-details { padding: 14px; border: 1px solid var(--border); border-radius: 12px; background: rgba(47, 107, 95, .045); }
+:root[data-theme="dark"] .file-details { background: rgba(120, 173, 150, .08); }
+.empty-state, .folders-empty { background: var(--panel); }
+:root[data-theme="dark"] .empty-state,
+:root[data-theme="dark"] .folders-empty { background: var(--panel); }
+
+/* Tabela de utilizadores: quase opaca, com colunas e ações alinhadas. */
+.table-card {
+  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--table-bg);
+  box-shadow: var(--glass-shadow);
+}
+:root[data-theme="dark"] .table-card {
+  border-color: var(--glass-border);
+  background: var(--table-bg);
+  box-shadow: var(--glass-shadow);
+}
+.users-table { font-variant-numeric: tabular-nums; }
+.users-table tbody tr { transition: background .18s ease; }
+.row-actions { justify-content: flex-end; }
+
+@media (min-width: 701px) {
+  .main-content { max-width: 1400px; padding: 30px; }
+  .stat-card { padding: 18px; }
+  .users-table th {
+    padding: 14px 18px;
+    color: var(--muted);
+    background: rgba(47, 107, 95, .055);
+    font-size: 10px;
+    letter-spacing: .08em;
+  }
+  .users-table td { padding: 14px 18px; }
+  .users-table th:nth-child(1) { width: 30%; }
+  .users-table th:nth-child(2) { width: 14%; }
+  .users-table th:nth-child(3) { width: 22%; }
+  .users-table th:nth-child(4) { width: 20%; }
+  .users-table th:nth-child(5) { width: 14%; }
+  .users-table th:last-child, .users-table td:last-child { text-align: right; }
+  .users-table td[data-label="Criado em"] { color: var(--muted); font-size: 12px; }
+  .users-table tbody tr:hover { background: rgba(47, 107, 95, .045); }
+  .table-card { overflow: hidden; }
+}
+:root[data-theme="dark"] .users-table th { background: rgba(120, 173, 150, .08); }
+:root[data-theme="dark"] .users-table tbody tr:hover { background: rgba(120, 173, 150, .07); }
+
+/* Formulários e detalhes mantêm contraste mesmo sobre o vidro. */
+.field input, .field select, .field textarea, .form-control { background: var(--surface-muted); }
+.modal-footer { background: var(--surface-muted); }
+.preview-body { background: var(--surface-muted); }
+
+/* Adaptações do novo sistema de blocos. */
+@media (max-width: 1100px) {
+  body { background-attachment: scroll; }
+}
+@media (min-width: 1101px) {
+  body { background-attachment: fixed; }
+}
+@media (max-width: 700px) {
+  .main-content { padding: 20px 16px 30px; }
+  .page-header { margin-bottom: 18px; }
+  .page-header h2 { font-size: 25px; }
+  .stats-grid { gap: 10px; margin-bottom: 20px; }
+  .content-section { margin-bottom: 16px; padding: 15px; border-radius: 16px; }
+  .folders-grid, .files-grid { gap: 11px; }
+  .file-details { padding: 12px; }
+
+  /* No telemóvel, cada utilizador vira um cartão compacto. */
+  :root[data-theme] .table-card {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+  .users-table tr {
+    border: 1px solid var(--glass-border);
+    border-radius: 16px;
+    background: var(--card);
+    box-shadow: 0 8px 24px rgba(23, 32, 42, .05);
+  }
+  .users-table td[data-label="Criado em"] { display: none; }
+  .users-table td { padding: 7px 0; }
+}
+@media (max-width: 520px) {
+  .stats-grid { gap: 7px; }
+  .content-section { padding: 13px; }
+  .section-heading { margin-bottom: 13px; }
+  .folder-item.has-actions.has-delete .folder-card { padding-right: 136px; }
+}
+
+/* Respeito por preferências de transparência e contraste. */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .sidebar, .topbar, .login-card, .modal, .preview-box, .stat-card, .content-section {
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
+  .topbar, .login-card, .modal, .preview-box, .stat-card, .content-section { background: var(--surface) !important; }
+}
+@supports not (backdrop-filter: blur(1px)) {
+  .topbar, .login-card, .modal, .preview-box, .stat-card, .content-section { background: var(--surface); }
+}

@@ -570,7 +570,8 @@
       card.setAttribute('data-file-id', file.id);
       var type = fileType(file);
       var folder = folderName(file.folderId);
-      var meta = fmtSize(file.size) + ' · ' + fmtDate(file.created);
+      // Data e tipo ficam nos detalhes; o cartão mostra apenas o essencial.
+      var meta = fmtSize(file.size);
       if (isTecnico() && folder) meta += ' · ' + folder;
       var detailsId = 'file-details-' + String(file.id).replace(/[^a-zA-Z0-9_-]/g, '');
       var actions = '<button type="button" class="btn btn-secondary btn-sm icon-action" data-act="preview" aria-label="Ver ' + escapeHtml(file.name) + '" title="Ver">' + icon('eye') + '<span class="sr-only">Ver</span></button>' +
@@ -617,6 +618,7 @@
     if (!isTecnico()) return;
     state.users.forEach(function (user) {
       var row = document.createElement('tr');
+      row.className = 'user-row';
       var accessLabel = user.role === 'tecnico' ? 'Administração total' : accessFor(user).label;
       var accessClass = user.role === 'tecnico' ? 'nivel-admin' : (user.access === 'leitura' ? 'nivel-leitura' : (user.access === 'completo' ? 'nivel-completo' : 'nivel-leitura-escrita'));
       var name = user.name || user.username;

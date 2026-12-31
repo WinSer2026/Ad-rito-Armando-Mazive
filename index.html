@@ -9,6 +9,7 @@
   <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
   <link rel="stylesheet" href="css/style.css">
   <link rel="stylesheet" href="css/responsive.css">
+  <link rel="stylesheet" href="css/premium.css">
 </head>
 <body>
 
@@ -250,7 +251,7 @@
             <div class="section-heading">
               <div><h3 id="filesTitle">Ficheiros</h3><p id="filesCount" class="section-description">0 ficheiros</p></div>
               <div class="section-tools">
-                <span class="section-hint">Clique num ficheiro para ver detalhes e ações</span>
+                <span class="section-hint">Clique para detalhes</span>
                 <div class="sort-control" role="group" aria-label="Ordenar ficheiros">
                   <button type="button" class="sort-button" id="fileNameSortBtn" aria-label="Ordenar ficheiros alfabeticamente" title="Ordenar alfabeticamente">
                     <span class="sort-symbol" aria-hidden="true">A–Z</span>
@@ -287,8 +288,8 @@
           </header>
           <div class="table-card">
             <div class="table-wrap">
-              <table class="users-table">
-                <thead><tr><th>Utilizador</th><th>Tipo</th><th>Nível de acesso</th><th>Criado em</th><th>Ações</th></tr></thead>
+              <table class="users-table" aria-label="Utilizadores e permissões">
+                <thead><tr><th scope="col">Utilizador</th><th scope="col">Tipo</th><th scope="col">Nível de acesso</th><th scope="col">Criado em</th><th scope="col">Ações</th></tr></thead>
                 <tbody id="usersTableBody"></tbody>
               </table>
             </div>
