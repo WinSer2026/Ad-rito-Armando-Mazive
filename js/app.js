@@ -58,6 +58,16 @@
   var lastFocusedElement = null;
   var previewLastFocusedElement = null;
   var folderDownloadPending = {};
+  var pendingUploads = {};
+  var staticFetches = {};
+  var filesRenderKey = '';
+  var foldersRenderKey = '';
+  var usersRenderKey = '';
+  var profilesRenderKey = '';
+  var suggestionsRenderKey = '';
+  var searchDebounced = debounce(function () {
+    if (state.currentUser) renderFiles();
+  }, 180);
 
   /* ---------- Utilitários ---------- */
   function $(id) { return document.getElementById(id); }
@@ -65,6 +75,47 @@
   function escapeHtml(value) {
     return String(value == null ? '' : value).replace(/[&<>"']/g, function (character) {
       return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[character];
+    });
+  }
+  function debounce(callback, delay) {
+    var timer = null;
+    function debounced() {
+      var args = arguments;
+      var context = this;
+      clearTimeout(timer);
+      timer = setTimeout(function () {
+        timer = null;
+        callback.apply(context, args);
+      }, delay);
+    }
+    debounced.cancel = function () {
+      clearTimeout(timer);
+      timer = null;
+    };
+    return debounced;
+  }
+  function mapWithConcurrency(items, limit, worker) {
+    var results = new Array(items.length);
+    var nextIndex = 0;
+    var firstError = null;
+    function runNext() {
+      if (nextIndex >= items.length) return Promise.resolve();
+      var index = nextIndex;
+      nextIndex += 1;
+      return Promise.resolve().then(function () {
+        return worker(items[index], index);
+      }).then(function (result) {
+        results[index] = result;
+      }, function (error) {
+        if (!firstError) firstError = error;
+      }).then(runNext);
+    }
+    var runners = [];
+    var count = items.length ? Math.max(1, Math.min(limit || 1, items.length)) : 0;
+    for (var index = 0; index < count; index += 1) runners.push(runNext());
+    return Promise.all(runners).then(function () {
+      if (firstError) throw firstError;
+      return results;
     });
   }
   function icon(name, extraClass) {
@@ -193,7 +244,10 @@
   }
   function saveUsers() { storageSet(LS_USERS, JSON.stringify(state.users)); }
   function saveFolders() { storageSet(LS_FOLDERS, JSON.stringify(state.folders)); }
-  function saveFiles() { storageSet(LS_FILES, JSON.stringify(state.files)); }
+  function saveFiles() {
+    var persisted = state.files.filter(function (file) { return !pendingUploads[file.id]; });
+    storageSet(LS_FILES, JSON.stringify(persisted));
+  }
 
   /* ---------- Dados iniciais, sem apagar dados existentes ---------- */
   function seed() {
@@ -273,6 +327,10 @@
       });
     });
   }
+  function getFileRecord(file) {
+    if (pendingUploads[file.id]) return Promise.resolve({ id: file.id, blob: pendingUploads[file.id] });
+    return idbGet(file.id);
+  }
   function idbDelete(id) {
     return openDB().then(function (database) {
       return new Promise(function (resolve, reject) {
@@ -328,12 +386,23 @@
   }
   function isFileVisible(file) { return visibleFiles().some(function (item) { return item.id === file.id; }); }
   function clearAppData() {
-    ['filesGrid', 'foldersGrid', 'usersTableBody', 'profilesList'].forEach(function (id) { $(id).innerHTML = ''; });
+    filesRenderKey = '';
+    foldersRenderKey = '';
+    usersRenderKey = '';
+    profilesRenderKey = '';
+    suggestionsRenderKey = '';
+    ['filesGrid', 'foldersGrid', 'usersTableBody', 'profilesList', 'fileSuggestions'].forEach(function (id) {
+      var element = $(id);
+      element.innerHTML = '';
+      element.removeAttribute('data-rendered');
+      element.setAttribute('aria-busy', 'false');
+    });
     $('emptyState').classList.add('hidden');
     $('usersView').classList.add('hidden');
     $('searchInput').value = '';
   }
   function showLogin(message) {
+    searchDebounced.cancel();
     state.currentUser = null;
     state.view = 'profile';
     state.activeFolderId = null;
@@ -382,6 +451,7 @@
   /* ---------- Navegação e interface ---------- */
   function initApp() {
     if (!state.currentUser) { showLogin(''); return; }
+    searchDebounced.cancel();
     state.activeFolderId = null;
     state.selectedFileId = null;
     state.searchTerm = '';
@@ -410,6 +480,10 @@
   function renderSidebar() {
     var user = state.currentUser;
     if (!user) return;
+    var profilesKey = JSON.stringify([
+      isTecnico(), user.id,
+      state.users.map(function (profile) { return [profile.id, profile.name, profile.username]; })
+    ]);
     $('userAvatar').textContent = initials(user.name || user.username);
     $('userName').textContent = user.name || user.username;
     var roleBadge = $('userRole');
@@ -422,6 +496,12 @@
     $('uploadBtn').style.display = canAdd() ? '' : 'none';
 
     var list = $('profilesList');
+    if (profilesKey === profilesRenderKey && list.getAttribute('data-rendered') === 'true') {
+      renderStorage();
+      return;
+    }
+    profilesRenderKey = profilesKey;
+    list.setAttribute('data-rendered', 'true');
     list.innerHTML = '';
     if (isTecnico()) {
       state.users.forEach(function (profile) {
@@ -466,8 +546,21 @@
     var grid = $('foldersGrid');
     var folders = getSortedFolders();
     var files = visibleFiles();
-    grid.innerHTML = '';
+    var key = JSON.stringify([
+      state.currentUser && state.currentUser.id,
+      state.currentUser && state.currentUser.role,
+      state.currentUser && state.currentUser.access,
+      state.activeFolderId,
+      folders.map(function (folder) { return [folder.id, folder.name, folder.ownerId, folder.createdAt]; }),
+      files.map(function (file) { return [file.id, file.folderId]; })
+    ]);
     $('folderCount').textContent = folders.length + (folders.length === 1 ? ' pasta' : ' pastas');
+    grid.classList.toggle('long-list', folders.length > 40);
+    if (key === foldersRenderKey && grid.getAttribute('data-rendered') === 'true') return;
+    foldersRenderKey = key;
+    grid.setAttribute('data-rendered', 'true');
+    grid.setAttribute('aria-busy', 'false');
+    grid.innerHTML = '';
     if (!folders.length) {
       grid.innerHTML = '<div class="folders-empty">Ainda não tem pastas. ' + (canAdd() ? 'Crie a primeira para organizar os documentos.' : 'Peça ao técnico para criar uma pasta.') + '</div>';
       return;
@@ -541,6 +634,26 @@
     state.selectedFileId = state.selectedFileId === fileId ? null : fileId;
     renderFiles();
   }
+  function updateFileSuggestions() {
+    var list = $('fileSuggestions');
+    if (!list) return;
+    var seen = Object.create(null);
+    var names = getSortedFiles(visibleFiles()).map(function (file) { return file.name; }).filter(function (name) {
+      if (!name || seen[name]) return false;
+      seen[name] = true;
+      return true;
+    }).slice(0, 100);
+    var key = JSON.stringify(names);
+    if (key === suggestionsRenderKey && list.getAttribute('data-rendered') === 'true') return;
+    suggestionsRenderKey = key;
+    list.setAttribute('data-rendered', 'true');
+    list.innerHTML = '';
+    names.forEach(function (name) {
+      var option = document.createElement('option');
+      option.value = name;
+      list.appendChild(option);
+    });
+  }
   function renderFiles() {
     var grid = $('filesGrid');
     var empty = $('emptyState');
@@ -552,16 +665,34 @@
     }));
     if (state.selectedFileId && !files.some(function (file) { return file.id === state.selectedFileId; })) state.selectedFileId = null;
 
-    grid.innerHTML = '';
+    var key = JSON.stringify([
+      state.currentUser && state.currentUser.id,
+      state.currentUser && state.currentUser.role,
+      state.currentUser && state.currentUser.access,
+      state.activeFolderId,
+      state.selectedFileId,
+      state.searchTerm,
+      state.fileSort,
+      state.folders.map(function (folder) { return [folder.id, folder.name]; }),
+      files.map(function (file) { return [file.id, file.name, file.size, file.folderId, file.created, file.type, file.source]; })
+    ]);
     $('filesCount').textContent = files.length + (files.length === 1 ? ' ficheiro' : ' ficheiros');
     $('filesTitle').textContent = state.activeFolderId ? 'Ficheiros em “' + folderName(state.activeFolderId) + '”' : 'Ficheiros';
+    grid.classList.toggle('long-list', files.length > 40);
+    updateFileSuggestions();
     if (!files.length) {
       empty.classList.remove('hidden');
       $('emptyTitle').textContent = term ? 'Nenhum resultado encontrado' : 'Nenhum ficheiro encontrado';
       $('emptyHint').textContent = term ? 'Tente pesquisar por outro nome.' : (canAdd() ? 'Carregue o primeiro ficheiro ou arraste-o para esta área.' : 'Não tem permissão para adicionar ficheiros.');
-      return;
+    } else {
+      empty.classList.add('hidden');
     }
-    empty.classList.add('hidden');
+    if (key === filesRenderKey && grid.getAttribute('data-rendered') === 'true') return;
+    filesRenderKey = key;
+    grid.setAttribute('data-rendered', 'true');
+    grid.setAttribute('aria-busy', 'false');
+    grid.innerHTML = '';
+    if (!files.length) return;
 
     files.forEach(function (file) {
       var isSelected = state.selectedFileId === file.id;
@@ -614,6 +745,17 @@
   /* ---------- Gestão de utilizadores (somente técnico) ---------- */
   function renderUsers() {
     var body = $('usersTableBody');
+    var key = JSON.stringify([
+      isTecnico(),
+      state.currentUser && state.currentUser.id,
+      state.currentUser && state.currentUser.role,
+      state.currentUser && state.currentUser.access,
+      state.users.map(function (user) { return [user.id, user.username, user.name, user.role, user.access, user.createdAt]; })
+    ]);
+    if (key === usersRenderKey && body.getAttribute('data-rendered') === 'true') return;
+    usersRenderKey = key;
+    body.setAttribute('data-rendered', 'true');
+    body.setAttribute('aria-busy', 'false');
     body.innerHTML = '';
     if (!isTecnico()) return;
     state.users.forEach(function (user) {
@@ -812,27 +954,49 @@
   }
   function uploadFiles(files, folderId) {
     if (!state.currentUser || !canAdd()) { toast('A sessão expirou. Entre novamente.', 'error'); return; }
+    if (!files.length) return;
     var ownerId = state.currentUser.id;
-    var jobs = files.map(function (file) {
+    var uploads = files.map(function (file) {
       var record = {
         id: uid(), name: file.name, type: file.type || 'application/octet-stream', size: file.size,
         folderId: folderId, ownerId: ownerId, source: 'blob', created: Date.now()
       };
-      return idbPut({ id: record.id, blob: file }).then(function () {
-        state.files.push(record);
-        return { ok: true, name: file.name };
+      pendingUploads[record.id] = file;
+      state.files.push(record);
+      return { record: record, file: file };
+    });
+    // A interface mostra os ficheiros de imediato; o IndexedDB é confirmado em segundo plano.
+    saveFiles();
+    renderFiles(); renderFolders(); renderStorage();
+    toast(uploads.length === 1 ? 'A guardar ficheiro…' : 'A guardar ficheiros…', 'info');
+    var jobs = mapWithConcurrency(uploads, 2, function (upload) {
+      var record = upload.record;
+      return Promise.resolve().then(function () {
+        return idbPut({ id: record.id, blob: upload.file });
+      }).then(function () {
+        delete pendingUploads[record.id];
+        saveFiles();
+        return { ok: true, name: record.name };
       }).catch(function (error) {
-        return { ok: false, name: file.name, error: error };
+        delete pendingUploads[record.id];
+        state.files = state.files.filter(function (item) { return item.id !== record.id; });
+        saveFiles();
+        renderFiles(); renderFolders(); renderStorage();
+        return { ok: false, name: record.name, error: error };
       });
     });
-    Promise.all(jobs).then(function (results) {
+    jobs.then(function (results) {
       saveFiles();
-      if (state.currentUser) { renderFiles(); renderFolders(); renderStorage(); }
+      renderFiles(); renderFolders(); renderStorage();
       var succeeded = results.filter(function (result) { return result.ok; }).length;
       var failed = results.length - succeeded;
       var message = succeeded ? succeeded + (succeeded === 1 ? ' ficheiro carregado.' : ' ficheiros carregados.') : '';
       if (failed) message += (message ? ' ' : '') + failed + (failed === 1 ? ' ficheiro não foi guardado.' : ' ficheiros não foram guardados.');
       toast(message || 'Não foi possível carregar os ficheiros.', failed ? 'error' : 'success');
+    }).catch(function () {
+      saveFiles();
+      renderFiles(); renderFolders(); renderStorage();
+      toast('Não foi possível guardar todos os ficheiros.', 'error');
     });
   }
 
@@ -840,8 +1004,12 @@
   function resetPreview() {
     previewRequest += 1;
     if (previewObjectUrl) { URL.revokeObjectURL(previewObjectUrl); previewObjectUrl = null; }
-    $('previewBody').innerHTML = '';
+    var body = $('previewBody');
+    body.innerHTML = '';
+    body.setAttribute('aria-busy', 'false');
+    body.removeAttribute('aria-live');
     $('previewDownload').removeAttribute('href');
+    $('previewDownload').removeAttribute('download');
     if ($('modalOverlay').classList.contains('hidden')) document.body.classList.remove('modal-open');
   }
   function closePreview() {
@@ -852,7 +1020,19 @@
     previewLastFocusedElement = null;
   }
   function previewUnavailable() {
-    $('previewBody').innerHTML = '<div class="preview-unavailable">' + icon('file') + '<p>Pré-visualização não disponível para este tipo de ficheiro.</p><p class="muted">Utilize o botão Descarregar para abrir o ficheiro.</p></div>';
+    var body = $('previewBody');
+    body.setAttribute('aria-busy', 'false');
+    body.removeAttribute('aria-live');
+    body.innerHTML = '<div class="preview-unavailable">' + icon('file') + '<p>Pré-visualização não disponível para este tipo de ficheiro.</p><p class="muted">Utilize o botão Descarregar para abrir o ficheiro.</p></div>';
+  }
+  function previewLoading() {
+    $('previewBody').setAttribute('aria-busy', 'true');
+    $('previewBody').setAttribute('aria-live', 'polite');
+    $('previewBody').innerHTML = '<div class="preview-loading" role="status"><div class="skeleton-card" aria-hidden="true"><span></span><span></span><span></span></div><span>A carregar pré-visualização…</span></div>';
+  }
+  function previewReady() {
+    $('previewBody').setAttribute('aria-busy', 'false');
+    $('previewBody').removeAttribute('aria-live');
   }
   function readBlobText(blob) {
     try {
@@ -875,44 +1055,83 @@
     var request = previewRequest;
     var body = $('previewBody');
     var download = $('previewDownload');
+    function isCurrent() { return request === previewRequest; }
+    function ready() { if (isCurrent()) previewReady(); }
+    function fail() { if (isCurrent()) previewUnavailable(); }
     $('previewTitle').textContent = file.name;
     download.setAttribute('download', file.name);
     $('previewOverlay').classList.remove('hidden');
     document.body.classList.add('modal-open');
+    previewLoading();
 
     if (file.source === 'static') {
+      body.innerHTML = '';
       var path = file.path || 'arquivos/' + file.name;
       download.href = path;
       var type = file.type || '';
       if (type.indexOf('image/') === 0) {
-        var image = document.createElement('img'); image.src = path; image.alt = file.name; body.appendChild(image);
+        var image = document.createElement('img');
+        image.alt = file.name; image.loading = 'lazy'; image.decoding = 'async';
+        image.addEventListener('error', fail, { once: true });
+        image.src = path;
+        body.appendChild(image);
+        ready();
       } else if (type === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-        var frame = document.createElement('iframe'); frame.src = path; frame.title = file.name; body.appendChild(frame);
-      } else previewUnavailable();
+        var frame = document.createElement('iframe');
+        frame.src = path; frame.title = file.name; frame.loading = 'lazy';
+        body.appendChild(frame);
+        ready();
+      } else fail();
       return;
     }
 
-    idbGet(file.id).then(function (record) {
-      if (request !== previewRequest) return;
-      if (!record || !record.blob) { previewUnavailable(); return; }
+    getFileRecord(file).then(function (record) {
+      if (!isCurrent()) return;
+      if (!record || !record.blob) { fail(); return; }
       var url = URL.createObjectURL(record.blob);
       previewObjectUrl = url;
       download.href = url;
       var blobType = record.blob.type || file.type || '';
       if (blobType.indexOf('image/') === 0) {
-        var blobImage = document.createElement('img'); blobImage.src = url; blobImage.alt = file.name; body.appendChild(blobImage);
+        body.innerHTML = '';
+        var blobImage = document.createElement('img');
+        blobImage.alt = file.name; blobImage.loading = 'lazy'; blobImage.decoding = 'async';
+        blobImage.addEventListener('error', fail, { once: true });
+        blobImage.src = url;
+        body.appendChild(blobImage);
+        ready();
       } else if (blobType === 'application/pdf' || /\.pdf$/i.test(file.name)) {
-        var blobFrame = document.createElement('iframe'); blobFrame.src = url; blobFrame.title = file.name; body.appendChild(blobFrame);
+        body.innerHTML = '';
+        var blobFrame = document.createElement('iframe');
+        blobFrame.src = url; blobFrame.title = file.name; blobFrame.loading = 'lazy';
+        body.appendChild(blobFrame);
+        ready();
       } else if (blobType.indexOf('text/') === 0) {
         readBlobText(record.blob).then(function (text) {
-          if (request === previewRequest) { var pre = document.createElement('div'); pre.className = 'preview-text'; pre.textContent = text; body.appendChild(pre); }
-        }).catch(function () { if (request === previewRequest) previewUnavailable(); });
+          if (!isCurrent()) return;
+          body.innerHTML = '';
+          var pre = document.createElement('div');
+          pre.className = 'preview-text'; pre.textContent = text;
+          body.appendChild(pre);
+          ready();
+        }).catch(fail);
+        return;
       } else if (blobType.indexOf('video/') === 0) {
-        var video = document.createElement('video'); video.src = url; video.controls = true; body.appendChild(video);
+        body.innerHTML = '';
+        var video = document.createElement('video');
+        video.src = url; video.controls = true; video.preload = 'metadata';
+        body.appendChild(video);
+        ready();
       } else if (blobType.indexOf('audio/') === 0) {
-        var audio = document.createElement('audio'); audio.src = url; audio.controls = true; body.appendChild(audio);
-      } else previewUnavailable();
-    }).catch(function () { if (request === previewRequest) previewUnavailable(); });
+        body.innerHTML = '';
+        var audio = document.createElement('audio');
+        audio.src = url; audio.controls = true; audio.preload = 'metadata';
+        body.appendChild(audio);
+        ready();
+      } else {
+        fail();
+      }
+    }).catch(function () { fail(); });
   }
   /* ---------- Download de pastas completas em ZIP ---------- */
   var crcTable = null;
@@ -1052,13 +1271,30 @@
     if (file.source === 'static') {
       if (!window.fetch) return Promise.reject(new Error('Download indisponível'));
       var path = file.path || 'arquivos/' + file.name;
-      return window.fetch(path).then(function (response) {
+      if (staticFetches[path]) return staticFetches[path];
+      var controller = window.AbortController ? new window.AbortController() : null;
+      var timeout = setTimeout(function () {
+        if (controller) controller.abort();
+      }, 20000);
+      var request = Promise.resolve().then(function () {
+        return window.fetch(path, controller ? { signal: controller.signal } : {});
+      }).then(function (response) {
         if (!response.ok) throw new Error('Ficheiro não encontrado');
         if (response.arrayBuffer) return response.arrayBuffer();
         return response.blob().then(blobToArrayBuffer);
+      }).then(function (buffer) {
+        clearTimeout(timeout);
+        delete staticFetches[path];
+        return buffer;
+      }).catch(function (error) {
+        clearTimeout(timeout);
+        delete staticFetches[path];
+        throw error;
       });
+      staticFetches[path] = request;
+      return request;
     }
-    return idbGet(file.id).then(function (record) {
+    return getFileRecord(file).then(function (record) {
       if (!record || !record.blob) throw new Error('Ficheiro não encontrado');
       return blobToArrayBuffer(record.blob);
     });
@@ -1069,7 +1305,7 @@
     if (!files.length) { toast('A pasta está vazia.', 'info'); return; }
     folderDownloadPending[folder.id] = true;
     toast('A preparar a pasta em ZIP…', 'info');
-    Promise.all(files.map(function (file) {
+    mapWithConcurrency(files, 3, function (file) {
       return readFileBytes(file).then(function (buffer) {
         return {
           name: safeZipPart(folder.name) + '/' + safeZipPart(file.name),
@@ -1077,7 +1313,7 @@
           timestamp: file.created || Date.now()
         };
       });
-    })).then(function (entries) {
+    }).then(function (entries) {
       var used = {};
       entries.forEach(function (entry) { entry.name = uniqueZipName(entry.name, used); });
       var zip = makeZip(entries);
@@ -1106,7 +1342,7 @@
       document.body.appendChild(staticLink); staticLink.click(); document.body.removeChild(staticLink);
       return;
     }
-    idbGet(file.id).then(function (record) {
+    getFileRecord(file).then(function (record) {
       if (!record || !record.blob) { toast('Ficheiro não encontrado no armazenamento.', 'error'); return; }
       var url = URL.createObjectURL(record.blob);
       var link = document.createElement('a');
@@ -1264,7 +1500,15 @@
     $('uploadBtn').addEventListener('click', function () { $('fileInput').click(); });
     $('fileInput').addEventListener('change', function () { handleFiles(this.files); this.value = ''; });
     $('newUserBtn').addEventListener('click', function () { if (isTecnico()) openUserModal(null); });
-    $('searchInput').addEventListener('input', function () { state.searchTerm = this.value; renderFiles(); });
+    $('searchInput').addEventListener('input', function () {
+      state.searchTerm = this.value;
+      searchDebounced();
+    });
+    $('searchInput').addEventListener('search', function () {
+      searchDebounced.cancel();
+      state.searchTerm = this.value;
+      renderFiles();
+    });
     $('folderNameSortBtn').addEventListener('click', function () { toggleSort('name', 'folder'); });
     $('folderDateSortBtn').addEventListener('click', function () { toggleSort('date', 'folder'); });
     $('fileNameSortBtn').addEventListener('click', function () { toggleSort('name', 'file'); });

@@ -47,7 +47,11 @@
     <section class="login-showcase" aria-label="Repositório de Adérito Mazive">
       <div class="login-showcase-inner">
         <div class="brand brand-light">
-          <img src="assets/logo.svg" alt="" width="44" height="44">
+          <picture>
+            <source srcset="assets/logo.avif" type="image/avif">
+            <source srcset="assets/logo.webp" type="image/webp">
+            <img src="assets/logo.svg" alt="" width="44" height="44" decoding="async" fetchpriority="high">
+          </picture>
           <span><strong>Repositório</strong><small> de Adérito Mazive</small></span>
         </div>
         <div class="showcase-copy">
@@ -70,7 +74,11 @@
     <main class="login-panel">
       <div class="login-card">
         <div class="mobile-brand">
-          <img src="assets/logo.svg" alt="" width="40" height="40">
+          <picture>
+            <source srcset="assets/logo.avif" type="image/avif">
+            <source srcset="assets/logo.webp" type="image/webp">
+            <img src="assets/logo.svg" alt="" width="40" height="40" loading="lazy" decoding="async">
+          </picture>
           <strong>Repositório de Adérito Mazive</strong>
         </div>
         <div class="login-heading">
@@ -109,7 +117,11 @@
     <aside id="sidebar" class="sidebar" aria-label="Menu principal">
       <div class="sidebar-top">
         <div class="brand brand-light">
-          <img src="assets/logo.svg" alt="" width="42" height="42">
+          <picture>
+            <source srcset="assets/logo.avif" type="image/avif">
+            <source srcset="assets/logo.webp" type="image/webp">
+            <img src="assets/logo.svg" alt="" width="42" height="42" loading="lazy" decoding="async">
+          </picture>
           <span><strong>Repositório</strong><small> de Adérito Mazive</small></span>
         </div>
         <button type="button" class="icon-button sidebar-close" id="sidebarClose" aria-label="Fechar menu" title="Fechar menu">
@@ -183,8 +195,9 @@
         <div class="topbar-actions">
           <label class="search-box" id="searchBox" for="searchInput">
             <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
-            <input type="search" id="searchInput" placeholder="Pesquisar ficheiros…" aria-label="Pesquisar ficheiros">
+            <input type="search" id="searchInput" placeholder="Pesquisar ficheiros…" aria-label="Pesquisar ficheiros" list="fileSuggestions" autocomplete="off">
           </label>
+          <datalist id="fileSuggestions"></datalist>
           <button type="button" class="icon-button theme-toggle" id="themeToggleBtn" aria-label="Ativar modo escuro" title="Ativar modo escuro" aria-pressed="false">
             <svg class="icon theme-icon theme-icon-moon" aria-hidden="true"><use href="#i-moon"></use></svg>
             <svg class="icon theme-icon theme-icon-sun" aria-hidden="true"><use href="#i-sun"></use></svg>
@@ -244,7 +257,11 @@
                 </div>
               </div>
             </div>
-            <div id="foldersGrid" class="folders-grid"></div>
+            <div id="foldersGrid" class="folders-grid" aria-busy="true">
+              <div class="skeleton-card skeleton-folder" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-folder" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-folder" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
           </section>
 
           <section class="content-section files-section" aria-labelledby="filesTitle">
@@ -262,7 +279,14 @@
                 </div>
               </div>
             </div>
-            <div id="filesGrid" class="files-grid"></div>
+            <div id="filesGrid" class="files-grid" aria-busy="true">
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+              <div class="skeleton-card skeleton-file" aria-hidden="true"><span></span><span></span><span></span></div>
+            </div>
             <div id="emptyState" class="empty-state hidden">
               <span class="empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-file"></use></svg></span>
               <h4 id="emptyTitle">Nenhum ficheiro encontrado</h4>
